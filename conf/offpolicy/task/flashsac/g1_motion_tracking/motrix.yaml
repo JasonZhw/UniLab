@@ -1,0 +1,17 @@
+# @package _global_
+# G1 WBT FlashSAC — Motrix variant for sim2sim eval.
+# Inherits the mujoco training config in full and only switches the rendering
+# backend so checkpoints trained on mujoco can be replayed via motrix's native
+# renderer (`eval --sim motrix`). Training on motrix is not the intended path.
+defaults:
+  - /task/flashsac/g1_motion_tracking/mujoco
+  - _self_
+
+training:
+  task_name: G1MotionTrackingSAC
+  sim_backend: motrix
+env:
+  numba_acceleration: false
+  domain_rand:
+    randomize_kp: false
+    randomize_kd: false

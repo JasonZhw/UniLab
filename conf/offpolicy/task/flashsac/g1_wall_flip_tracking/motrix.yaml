@@ -1,0 +1,14 @@
+# @package _global_
+# G1 Wall Flip FlashSAC — Motrix variant for sim2sim eval.
+defaults:
+  - /task/flashsac/g1_wall_flip_tracking/mujoco
+  - _self_
+
+training:
+  task_name: G1WallFlipTrackingSAC
+  sim_backend: motrix
+env:
+  numba_acceleration: false
+  domain_rand:
+    randomize_kp: false
+    randomize_kd: false
