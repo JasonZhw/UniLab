@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import hydra
+import numpy as np
 from omegaconf import DictConfig, OmegaConf
 
 ROOT_DIR = Path(__file__).parent.parent
@@ -735,6 +736,31 @@ def play_offpolicy(algo_name: str, cfg: DictConfig) -> str | None:
             current_priv_info = _resolve_play_priv_info(state.obs, state.info)
         return np.asarray(extract_play_obs(state.obs), dtype=np.float32)
 
+    # Build path positions for path-following task visualisation.
+    _path_positions = None
+    _trail_positions_list = None
+    _trail_collector: list[np.ndarray] = []
+    if "path_follow" in cfg.training.task_name.lower():
+        try:
+            from unilab.envs.locomotion.g1.amd_yes_path import build_amd_yes_path
+
+            _path_xy = build_amd_yes_path()
+            _z = np.full((_path_xy.shape[0], 1), 0.01, dtype=np.float32)
+            _path_positions = np.concatenate([_path_xy, _z], axis=1)
+            _trail_collector = []
+        except ImportError:
+            pass
+
+    def _step_with_trail(obs_np: np.ndarray) -> np.ndarray:
+        result = _policy_step(obs_np)
+        if _trail_collector is not None:
+            try:
+                bp = np.asarray(env._backend.get_base_pos(), dtype=np.float32).copy()
+                _trail_collector.append(bp)
+            except Exception:
+                pass
+        return result
+
     with torch.inference_mode():
         play_video_path = env.run_playback_mode(
             play_render_mode=getattr(cfg.training, "play_render_mode", "auto"),
@@ -743,12 +769,14 @@ def play_offpolicy(algo_name: str, cfg: DictConfig) -> str | None:
             initialize=lambda: _extract_reset_play_obs(
                 env.reset(np.arange(cfg.training.play_env_num, dtype=np.int32))
             ),
-            step=_policy_step,
+            step=_step_with_trail,
             camera_kwargs={
                 "cam_distance": cfg.training.cam_distance,
                 "cam_elevation": cfg.training.cam_elevation,
                 "cam_azimuth": cfg.training.cam_azimuth,
+                "cam_tracking": bool(getattr(cfg.training, "cam_tracking", False)),
             },
+            path_positions=_path_positions,
             on_plan=log_playback_plan,
         )
     if play_video_path is not None:

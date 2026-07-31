@@ -28,6 +28,8 @@ def run_mujoco_playback(
     frame_state_getter: Callable[[], np.ndarray] | None,
     camera_kwargs: dict[str, Any] | None,
     extra_data_getter: Callable[[], np.ndarray | None] | None = None,
+    path_positions: np.ndarray | None = None,
+    trail_positions_list: list | None = None,
 ) -> str | None:
     if not headless:
         raise NotImplementedError("MuJoCo play mode does not support interactive rendering here.")
@@ -44,6 +46,7 @@ def run_mujoco_playback(
     obs = initialize()
     state_list = []
     marker_list: list[np.ndarray | None] = []
+    trail_frames: list[np.ndarray] = []
     for _ in range(num_steps):
         obs = step(obs)
         state_list.append(np.asarray(frame_state_getter(), dtype=np.float32).copy())
@@ -54,10 +57,22 @@ def run_mujoco_playback(
             )
         else:
             marker_list.append(None)
+        # Collect robot base position for trail rendering.
+        try:
+            bp = np.asarray(env._backend.get_base_pos(), dtype=np.float32).copy()
+            trail_frames.append(bp)  # (num_envs, 3)
+        except Exception:
+            trail_frames.append(np.zeros((state_list[0].shape[0], 3), dtype=np.float32))
 
     marker_positions_list = (
         marker_list if any(marker is not None for marker in marker_list) else None
     )
+
+    # Build cumulative trail: frame i shows positions from step 0..i.
+    if trail_positions_list is None and trail_frames:
+        trail_positions_list = [
+            np.concatenate(trail_frames[: i + 1], axis=0) for i in range(len(trail_frames))
+        ]
 
     from unilab.visualization import render_many
 
@@ -90,6 +105,8 @@ def run_mujoco_playback(
                 cam_azimuth=cam_kw.get("cam_azimuth", 90),
                 render_spacing=effective_spacing,
                 marker_positions_list=marker_positions_list,
+                path_positions=path_positions,
+                trail_positions_list=trail_positions_list,
             )
         else:
             frames = render_many.render_states_get_frames(
@@ -100,6 +117,8 @@ def run_mujoco_playback(
                 camera_id=-1,
                 render_spacing=effective_spacing,
                 marker_positions_list=marker_positions_list,
+                path_positions=path_positions,
+                trail_positions_list=trail_positions_list,
                 **cam_kw,
             )
 

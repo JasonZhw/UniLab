@@ -878,8 +878,10 @@ class MotrixBackend(SimBackend):
         frame_state_getter=None,
         camera_kwargs: dict[str, Any] | None = None,
         extra_data_getter=None,
+        path_positions=None,
+        trail_positions_list=None,
     ) -> str | None:
-        del frame_state_getter, extra_data_getter
+        del frame_state_getter, extra_data_getter, path_positions, trail_positions_list
         should_record_video = (
             bool(record_video) if record_video is not None else output_video is not None
         )

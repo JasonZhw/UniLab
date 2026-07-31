@@ -375,6 +375,8 @@ class SimBackend(abc.ABC):
         frame_state_getter: Callable[[], np.ndarray] | None = None,
         camera_kwargs: dict[str, Any] | None = None,
         extra_data_getter: Callable[[], np.ndarray | None] | None = None,
+        path_positions: np.ndarray | None = None,
+        trail_positions_list: list | None = None,
     ) -> str | None:
         """Execute backend-owned playback for an env wrapper."""
         raise NotImplementedError(f"{self.__class__.__name__} does not support playback execution")

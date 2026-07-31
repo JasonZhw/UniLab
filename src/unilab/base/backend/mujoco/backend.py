@@ -1077,6 +1077,8 @@ class MuJoCoBackend(SimBackend):
         frame_state_getter=None,
         camera_kwargs: dict[str, Any] | None = None,
         extra_data_getter=None,
+        path_positions=None,
+        trail_positions_list=None,
     ) -> str | None:
         del render_offset_mode
         should_record_video = (
@@ -1095,6 +1097,8 @@ class MuJoCoBackend(SimBackend):
             frame_state_getter=frame_state_getter,
             camera_kwargs=camera_kwargs,
             extra_data_getter=extra_data_getter,
+            path_positions=path_positions,
+            trail_positions_list=trail_positions_list,
         )
 
     # ------------------------------------------------------------------ #

@@ -255,8 +255,10 @@ def render_frame_job(args):
     """
     Worker function to render a single frame.
     args: (state_batch, offsets, transparent, cam_distance, cam_elevation, cam_azimuth,
-           cam_lookat, marker_positions)
+           cam_lookat, marker_positions, path_positions, trail_positions)
     marker_positions: optional (num_envs, 3) world-frame positions for overlay spheres.
+    path_positions: optional (P, 3) static waypoint positions drawn on every frame.
+    trail_positions: optional (T, 3) robot trajectory positions up to this frame.
     """
     (
         state_batch,
@@ -267,6 +269,8 @@ def render_frame_job(args):
         cam_azimuth,
         cam_lookat,
         marker_positions,
+        path_positions,
+        trail_positions,
     ) = args
 
     models = _worker_ctx["models"]
@@ -435,6 +439,102 @@ def render_frame_job(args):
             )
             scene.ngeom += 1
 
+    # 4. Overlay path waypoints (static decor — drawn on every frame).
+    if path_positions is not None:
+        scene = renderer.scene
+        # Bright gold spheres for the path — large enough to be clearly visible.
+        path_rgba = np.array([1.0, 0.85, 0.1, 0.9], dtype=np.float32)
+        path_size = np.array([0.04, 0.0, 0.0], dtype=np.float32)
+        eye3 = np.eye(3, dtype=np.float32).flatten()
+        n_path = path_positions.shape[0]
+        # Render every 3rd waypoint (~4 cm spacing → ~12 cm between markers).
+        step = 3
+        for i in range(0, n_path, step):
+            if scene.ngeom >= scene.maxgeom:
+                break
+            pos = path_positions[i].astype(np.float32).copy()
+            offset_idx = 0  # draw path relative to primary env
+            if offsets is not None and offset_idx < len(offsets):
+                pos[0] += float(offsets[offset_idx, 0])
+                pos[1] += float(offsets[offset_idx, 1])
+            mujoco.mjv_initGeom(
+                scene.geoms[scene.ngeom],
+                type=mujoco.mjtGeom.mjGEOM_SPHERE,
+                size=path_size,
+                pos=pos,
+                mat=eye3,
+                rgba=path_rgba,
+            )
+            scene.ngeom += 1
+        # Connect consecutive rendered waypoints with small capsule "lines".
+        line_rgba = np.array([1.0, 0.7, 0.0, 0.55], dtype=np.float32)
+        line_radius = 0.008
+        prev_pos = None
+        for i in range(0, n_path, step):
+            pos = path_positions[i].astype(np.float32).copy()
+            offset_idx = 0
+            if offsets is not None and offset_idx < len(offsets):
+                pos[0] += float(offsets[offset_idx, 0])
+                pos[1] += float(offsets[offset_idx, 1])
+            if prev_pos is not None:
+                if scene.ngeom >= scene.maxgeom:
+                    break
+                # Compute capsule: midpoint and orientation from prev to current.
+                mid = (prev_pos + pos) / 2.0
+                vec = pos - prev_pos
+                length = float(np.linalg.norm(vec))
+                if length > 1e-6:
+                    axis = vec / length
+                    # Build rotation matrix: z-axis aligned with direction.
+                    z = axis
+                    # Pick a reference axis not parallel to z
+                    ref = np.array([0.0, 0.0, 1.0], dtype=np.float32)
+                    if abs(float(np.dot(z, ref))) > 0.999:
+                        ref = np.array([1.0, 0.0, 0.0], dtype=np.float32)
+                    x = np.cross(ref, z)
+                    x = x / float(np.linalg.norm(x))
+                    y = np.cross(z, x)
+                    mat = np.column_stack([x, y, z]).flatten()
+                else:
+                    mat = eye3
+                half_len = length / 2.0 + line_radius
+                capsule_size = np.array([line_radius, half_len, 0.0], dtype=np.float32)
+                mujoco.mjv_initGeom(
+                    scene.geoms[scene.ngeom],
+                    type=mujoco.mjtGeom.mjGEOM_CAPSULE,
+                    size=capsule_size,
+                    pos=mid,
+                    mat=mat,
+                    rgba=line_rgba,
+                )
+                scene.ngeom += 1
+            prev_pos = pos
+
+    # 5. Overlay robot trajectory trail (accumulated base positions).
+    if trail_positions is not None and len(trail_positions) > 1:
+        scene = renderer.scene
+        trail_rgba = np.array([1.0, 0.2, 0.1, 0.85], dtype=np.float32)
+        trail_size = np.array([0.025, 0.0, 0.0], dtype=np.float32)
+        eye3 = np.eye(3, dtype=np.float32).flatten()
+        n_trail = trail_positions.shape[0]
+        offset_idx = 0
+        for i in range(0, n_trail, max(1, n_trail // 300)):
+            if scene.ngeom >= scene.maxgeom:
+                break
+            pos = trail_positions[i].astype(np.float32).copy()
+            if offsets is not None and offset_idx < len(offsets):
+                pos[0] += float(offsets[offset_idx, 0])
+                pos[1] += float(offsets[offset_idx, 1])
+            mujoco.mjv_initGeom(
+                scene.geoms[scene.ngeom],
+                type=mujoco.mjtGeom.mjGEOM_SPHERE,
+                size=trail_size,
+                pos=pos,
+                mat=eye3,
+                rgba=trail_rgba,
+            )
+            scene.ngeom += 1
+
     return renderer.render()
 
 
@@ -451,6 +551,8 @@ def render_states_get_frames(
     cam_lookat=None,
     render_spacing=1.0,
     marker_positions_list=None,
+    path_positions=None,
+    trail_positions_list=None,
 ):
     """
     Render a list of physics states and return the list of frames.
@@ -468,6 +570,8 @@ def render_states_get_frames(
         cam_lookat: Optional [x, y, z] lookat override for the free camera.
         render_spacing: Grid spacing used to offset each env in composed video frames.
         marker_positions_list: Optional list of (num_envs, 3) arrays for overlay spheres.
+        path_positions: Optional (P, 3) static waypoint positions drawn on every frame.
+        trail_positions_list: Optional list of (T_i, 3) arrays for robot trajectory trail.
     Returns:
         List of numpy arrays (H, W, 3) (RGB)
     """
@@ -488,13 +592,19 @@ def render_states_get_frames(
     )
 
     # Prepare arguments for each frame
+    _trail_list = (
+        trail_positions_list
+        if trail_positions_list is not None
+        else [None] * len(state_list)
+    )
     tasks = [
-        (s, offsets, False, cam_distance, cam_elevation, cam_azimuth, cam_lookat, m)
-        for s, m in zip(
+        (s, offsets, False, cam_distance, cam_elevation, cam_azimuth, cam_lookat, m, path_positions, t)
+        for s, m, t in zip(
             state_list,
             marker_positions_list
             if marker_positions_list is not None
             else [None] * len(state_list),
+            _trail_list,
         )
     ]
 
@@ -569,6 +679,8 @@ def render_frame_tracking_job(args):
         cam_elevation,
         cam_azimuth,
         marker_positions,
+        path_positions,
+        trail_positions,
     ) = args
 
     models = _worker_ctx["models"]
@@ -705,6 +817,94 @@ def render_frame_tracking_job(args):
             )
             scene.ngeom += 1
 
+    # Overlay path waypoints (static decor).
+    if path_positions is not None:
+        scene = renderer.scene
+        path_rgba = np.array([1.0, 0.85, 0.1, 0.9], dtype=np.float32)
+        path_size = np.array([0.04, 0.0, 0.0], dtype=np.float32)
+        eye3 = np.eye(3, dtype=np.float32).flatten()
+        n_path = path_positions.shape[0]
+        step = 3
+        for i in range(0, n_path, step):
+            if scene.ngeom >= scene.maxgeom:
+                break
+            pos = path_positions[i].astype(np.float32).copy()
+            if offsets is not None and primary_global < len(offsets):
+                pos[0] += float(offsets[primary_global, 0])
+                pos[1] += float(offsets[primary_global, 1])
+            mujoco.mjv_initGeom(
+                scene.geoms[scene.ngeom],
+                type=mujoco.mjtGeom.mjGEOM_SPHERE,
+                size=path_size,
+                pos=pos,
+                mat=eye3,
+                rgba=path_rgba,
+            )
+            scene.ngeom += 1
+        # Connecting lines between waypoints.
+        line_rgba = np.array([1.0, 0.7, 0.0, 0.55], dtype=np.float32)
+        line_radius = 0.008
+        prev_pos = None
+        for i in range(0, n_path, step):
+            pos = path_positions[i].astype(np.float32).copy()
+            if offsets is not None and primary_global < len(offsets):
+                pos[0] += float(offsets[primary_global, 0])
+                pos[1] += float(offsets[primary_global, 1])
+            if prev_pos is not None:
+                if scene.ngeom >= scene.maxgeom:
+                    break
+                mid = (prev_pos + pos) / 2.0
+                vec = pos - prev_pos
+                length = float(np.linalg.norm(vec))
+                if length > 1e-6:
+                    axis = vec / length
+                    z = axis
+                    ref = np.array([0.0, 0.0, 1.0], dtype=np.float32)
+                    if abs(float(np.dot(z, ref))) > 0.999:
+                        ref = np.array([1.0, 0.0, 0.0], dtype=np.float32)
+                    x = np.cross(ref, z)
+                    x = x / float(np.linalg.norm(x))
+                    y = np.cross(z, x)
+                    mat = np.column_stack([x, y, z]).flatten()
+                else:
+                    mat = eye3
+                half_len = length / 2.0 + line_radius
+                capsule_size = np.array([line_radius, half_len, 0.0], dtype=np.float32)
+                mujoco.mjv_initGeom(
+                    scene.geoms[scene.ngeom],
+                    type=mujoco.mjtGeom.mjGEOM_CAPSULE,
+                    size=capsule_size,
+                    pos=mid,
+                    mat=mat,
+                    rgba=line_rgba,
+                )
+                scene.ngeom += 1
+            prev_pos = pos
+
+    # Overlay robot trajectory trail.
+    if trail_positions is not None and len(trail_positions) > 1:
+        scene = renderer.scene
+        trail_rgba = np.array([1.0, 0.2, 0.1, 0.85], dtype=np.float32)
+        trail_size = np.array([0.025, 0.0, 0.0], dtype=np.float32)
+        eye3 = np.eye(3, dtype=np.float32).flatten()
+        n_trail = trail_positions.shape[0]
+        for i in range(0, n_trail, max(1, n_trail // 300)):
+            if scene.ngeom >= scene.maxgeom:
+                break
+            pos = trail_positions[i].astype(np.float32).copy()
+            if offsets is not None and primary_global < len(offsets):
+                pos[0] += float(offsets[primary_global, 0])
+                pos[1] += float(offsets[primary_global, 1])
+            mujoco.mjv_initGeom(
+                scene.geoms[scene.ngeom],
+                type=mujoco.mjtGeom.mjGEOM_SPHERE,
+                size=trail_size,
+                pos=pos,
+                mat=eye3,
+                rgba=trail_rgba,
+            )
+            scene.ngeom += 1
+
     return renderer.render()
 
 
@@ -720,6 +920,8 @@ def render_states_get_frames_tracking(
     cam_azimuth=90,
     render_spacing=1.0,
     marker_positions_list=None,
+    path_positions=None,
+    trail_positions_list=None,
 ):
     """Render with camera tracking on a single primary environment.
 
@@ -759,13 +961,19 @@ def render_states_get_frames_tracking(
         f"+ {total_shown - 1} neighbours) ..."
     )
 
+    _trail_list = (
+        trail_positions_list
+        if trail_positions_list is not None
+        else [None] * len(state_list)
+    )
     tasks = [
-        (s, offsets, env_indices, primary_local_idx, cam_distance, cam_elevation, cam_azimuth, m)
-        for s, m in zip(
+        (s, offsets, env_indices, primary_local_idx, cam_distance, cam_elevation, cam_azimuth, m, path_positions, t)
+        for s, m, t in zip(
             state_list,
             marker_positions_list
             if marker_positions_list is not None
             else [None] * len(state_list),
+            _trail_list,
         )
     ]
 
