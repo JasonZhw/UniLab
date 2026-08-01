@@ -2434,6 +2434,18 @@ def test_offpolicy_flashsac_g1_walk_flat_task_composes() -> None:
     assert cfg.training.sim_backend == "mujoco"
 
 
+def test_offpolicy_flashsac_g1_path_follow_gait_and_playback_config_composes() -> None:
+    cfg = _offpolicy_cfg(["algo=flashsac", "task=flashsac/g1_path_follow/mujoco"])
+
+    assert cfg.training.task_name == "G1PathFollow"
+    assert cfg.training.sim_backend == "mujoco"
+    assert cfg.training.play_camera_mode == "topdown"
+    assert cfg.env.path_follow.forward_speed == pytest.approx(0.5)
+    assert cfg.reward.gait_frequency == pytest.approx(1.7)
+    assert cfg.reward.scales.lin_vel_z == pytest.approx(-2.0)
+    assert cfg.reward.scales.base_height == pytest.approx(-120.0)
+
+
 def test_offpolicy_g1_rough_terrain_task_composes() -> None:
     cfg = _offpolicy_cfg(["algo=sac", "task=sac/g1_walk_rough/mujoco"])
 

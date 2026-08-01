@@ -740,16 +740,16 @@ def play_offpolicy(algo_name: str, cfg: DictConfig) -> str | None:
     _path_positions = None
     _trail_positions_list = None
     _trail_collector: list[np.ndarray] = []
-    if "path_follow" in cfg.training.task_name.lower():
-        try:
-            from unilab.envs.locomotion.g1.amd_yes_path import build_amd_yes_path
-
-            _path_xy = build_amd_yes_path()
-            _z = np.full((_path_xy.shape[0], 1), 0.01, dtype=np.float32)
-            _path_positions = np.concatenate([_path_xy, _z], axis=1)
-            _trail_collector = []
-        except ImportError:
-            pass
+    try:
+        # Use the environment's cold-path materialized waypoints. Rebuilding
+        # with generator defaults here ignored task.path_scale and drew a
+        # different route from the one the policy was actually following.
+        _path_xy = np.asarray(env._path_waypoints, dtype=np.float32)
+        _z = np.full((_path_xy.shape[0], 1), 0.01, dtype=np.float32)
+        _path_positions = np.concatenate([_path_xy, _z], axis=1)
+        _trail_collector = []
+    except AttributeError:
+        pass
 
     def _step_with_trail(obs_np: np.ndarray) -> np.ndarray:
         result = _policy_step(obs_np)
@@ -775,6 +775,9 @@ def play_offpolicy(algo_name: str, cfg: DictConfig) -> str | None:
                 "cam_elevation": cfg.training.cam_elevation,
                 "cam_azimuth": cfg.training.cam_azimuth,
                 "cam_tracking": bool(getattr(cfg.training, "cam_tracking", False)),
+                "frame_stride": int(getattr(cfg.training, "play_frame_stride", 1)),
+                "camera_mode": str(getattr(cfg.training, "play_camera_mode", "default")),
+                "topdown_margin": float(getattr(cfg.training, "play_topdown_margin", 1.15)),
             },
             path_positions=_path_positions,
             on_plan=log_playback_plan,

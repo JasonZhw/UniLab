@@ -33,6 +33,9 @@ training:
   export_onnx: true
   play_env_num: 16
   play_steps: 800
+  play_frame_stride: 1
+  play_camera_mode: default
+  play_topdown_margin: 1.15
   cam_distance: 6.0
   cam_elevation: -20.0
   cam_azimuth: 90.0

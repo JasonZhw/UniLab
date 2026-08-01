@@ -4,16 +4,23 @@
 training:
   task_name: G1PathFollow
   sim_backend: mujoco
+  cam_distance: 3.0
+  cam_elevation: -15.0
+  cam_tracking: true
+  play_camera_mode: topdown
 algo:
   num_envs: 4096
   learning_starts: 49
-  max_iterations: 10000
+  max_iterations: 20000
   save_interval: 2000
   updates_per_step: 8
   replay_buffer_n: 256
   tau: 0.05
 env:
-  max_episode_seconds: 360.0
+  # The 83.6 m path needs ~167 s at the nominal 0.5 m/s before accounting
+  # for sharp turns.  Give a full attempt 600 s; successful completion
+  # truncates the episode immediately in the environment.
+  max_episode_seconds: 600.0
   numba_acceleration: false
   control_config:
     action_scale: 1.0
@@ -21,10 +28,15 @@ env:
   reset_base_qvel_limit: 0.5
   path_follow:
     waypoint_threshold: 0.15
-    forward_speed: 0.3
-    heading_stiffness: 3.0
+    forward_speed: 0.5
+    heading_stiffness: 2.0
+    yaw_rate_clip: 1.0
+    turn_in_place_angle: 0.8
+    slowdown_distance: 0.5
+    waypoint_pass_distance: 0.4
     waypoint_info_in_obs: true
-    path_loop: true
+    path_loop: false
+    waypoint_reward_growth: 1.0
     waypoint_sigma: 1.0
     path_scale: 3.0
   curriculum:
@@ -46,20 +58,27 @@ env:
 reward:
   scales:
     tracking_lin_vel: 2.0
-    tracking_ang_vel: 3.0
+    tracking_ang_vel: 1.5
     penalty_ang_vel_xy: -1.0
     penalty_orientation: -10.0
     penalty_action_rate: -5.0
+    # Stabilize the pelvis directly. Pose alone does not sufficiently punish
+    # the whole-body up/down squat visible in playback.
+    lin_vel_z: -2.0
+    base_height: -120.0
     pose: -0.5
     penalty_feet_ori: -25.0
     feet_phase: 5.0
     alive: 10.0
-    waypoint_proximity: 10.0
+    waypoint_proximity: 0.0
+    path_progress: 10.0
+    heading_progress: 5.0
+    waypoint_reached: 20.0
   tracking_sigma: 0.25
   base_height_target: 0.754
   min_base_height: 0.3
   max_tilt_deg: 65.0
-  gait_frequency: 1.5
+  gait_frequency: 1.7
   feet_phase_swing_height: 0.09
   feet_phase_tracking_sigma: 0.005
   close_feet_threshold: 0.15

@@ -17,6 +17,22 @@ import imageio
 
 _USER_MUJOCO_GL = os.environ.get("MUJOCO_GL")
 
+
+def _path_overlay_indices(num_points: int, max_points: int = 300) -> tuple[int, ...]:
+    """Keep every sparse waypoint while bounding dense overlay geometry."""
+    if num_points <= 0:
+        return ()
+    if max_points < 2:
+        raise ValueError("max_points must be at least 2")
+    if num_points <= max_points:
+        return tuple(range(num_points))
+
+    stride = math.ceil((num_points - 1) / (max_points - 1))
+    indices = list(range(0, num_points, stride))
+    if indices[-1] != num_points - 1:
+        indices.append(num_points - 1)
+    return tuple(indices)
+
 # Backend-agnostic probe: build a tiny off-screen scene and render one frame.
 # Used to verify that a given MUJOCO_GL backend (egl / osmesa / glfw / ...) can
 # actually create a rendering context on this host before we commit to it.
@@ -447,9 +463,10 @@ def render_frame_job(args):
         path_size = np.array([0.04, 0.0, 0.0], dtype=np.float32)
         eye3 = np.eye(3, dtype=np.float32).flatten()
         n_path = path_positions.shape[0]
-        # Render every 3rd waypoint (~4 cm spacing → ~12 cm between markers).
-        step = 3
-        for i in range(0, n_path, step):
+        # Sparse path keypoints must all remain connected in order. Dense
+        # interpolated paths are sampled only to bound overlay geometry.
+        path_indices = _path_overlay_indices(n_path)
+        for i in path_indices:
             if scene.ngeom >= scene.maxgeom:
                 break
             pos = path_positions[i].astype(np.float32).copy()
@@ -470,7 +487,7 @@ def render_frame_job(args):
         line_rgba = np.array([1.0, 0.7, 0.0, 0.55], dtype=np.float32)
         line_radius = 0.008
         prev_pos = None
-        for i in range(0, n_path, step):
+        for i in path_indices:
             pos = path_positions[i].astype(np.float32).copy()
             offset_idx = 0
             if offsets is not None and offset_idx < len(offsets):
@@ -824,8 +841,8 @@ def render_frame_tracking_job(args):
         path_size = np.array([0.04, 0.0, 0.0], dtype=np.float32)
         eye3 = np.eye(3, dtype=np.float32).flatten()
         n_path = path_positions.shape[0]
-        step = 3
-        for i in range(0, n_path, step):
+        path_indices = _path_overlay_indices(n_path)
+        for i in path_indices:
             if scene.ngeom >= scene.maxgeom:
                 break
             pos = path_positions[i].astype(np.float32).copy()
@@ -845,7 +862,7 @@ def render_frame_tracking_job(args):
         line_rgba = np.array([1.0, 0.7, 0.0, 0.55], dtype=np.float32)
         line_radius = 0.008
         prev_pos = None
-        for i in range(0, n_path, step):
+        for i in path_indices:
             pos = path_positions[i].astype(np.float32).copy()
             if offsets is not None and primary_global < len(offsets):
                 pos[0] += float(offsets[primary_global, 0])

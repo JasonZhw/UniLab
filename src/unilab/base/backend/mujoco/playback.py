@@ -14,6 +14,37 @@ from unilab.base.scene import SceneCfg
 
 ObsT = TypeVar("ObsT")
 
+_VIDEO_WIDTH = 1280
+_VIDEO_HEIGHT = 720
+_DEFAULT_FREE_CAMERA_FOVY_DEG = 45.0
+
+
+def resolve_topdown_camera(
+    path_positions: np.ndarray,
+    *,
+    margin: float,
+    width: int = _VIDEO_WIDTH,
+    height: int = _VIDEO_HEIGHT,
+) -> tuple[float, list[float]]:
+    """Fit a vertical free camera around the complete XY path."""
+    points = np.asarray(path_positions, dtype=np.float32)
+    if points.ndim != 2 or points.shape[0] == 0 or points.shape[1] < 2:
+        raise ValueError("Top-down playback requires non-empty path_positions with XY data.")
+    if margin < 1.0:
+        raise ValueError("Top-down playback margin must be at least 1.0.")
+
+    xy_min = np.min(points[:, :2], axis=0)
+    xy_max = np.max(points[:, :2], axis=0)
+    center = (xy_min + xy_max) * 0.5
+    half_extent = (xy_max - xy_min) * 0.5
+    aspect = float(width) / float(height)
+    required_vertical_half_extent = max(
+        float(half_extent[1]), float(half_extent[0]) / aspect, 1.0
+    )
+    half_fovy = np.deg2rad(_DEFAULT_FREE_CAMERA_FOVY_DEG * 0.5)
+    distance = margin * required_vertical_half_extent / float(np.tan(half_fovy))
+    return distance, [float(center[0]), float(center[1]), 0.0]
+
 
 def run_mujoco_playback(
     *,
@@ -43,12 +74,30 @@ def run_mujoco_playback(
         frame_state_getter = env.get_physics_state_snapshot
     assert frame_state_getter is not None
 
+    cam_kw = dict(camera_kwargs or {})
+    frame_stride = int(cam_kw.pop("frame_stride", 1))
+    if frame_stride < 1:
+        raise ValueError("MuJoCo playback frame_stride must be at least 1.")
+    camera_mode = str(cam_kw.pop("camera_mode", "default")).strip().lower()
+    if camera_mode not in {"default", "topdown"}:
+        raise ValueError("MuJoCo playback camera_mode must be 'default' or 'topdown'.")
+    topdown_margin = float(cam_kw.pop("topdown_margin", 1.15))
+    if camera_mode == "topdown" and path_positions is None:
+        raise ValueError("Top-down playback requires path_positions.")
+
     obs = initialize()
     state_list = []
     marker_list: list[np.ndarray | None] = []
     trail_frames: list[np.ndarray] = []
-    for _ in range(num_steps):
+    for step_idx in range(num_steps):
         obs = step(obs)
+        # Step the policy at the full control frequency, but allow long
+        # recordings to retain only a subset of frames. MuJoCo renders after
+        # collection, so retaining every frame can otherwise consume tens of
+        # gigabytes before video encoding starts.
+        capture_frame = (step_idx + 1) % frame_stride == 0 or step_idx + 1 == num_steps
+        if not capture_frame:
+            continue
         state_list.append(np.asarray(frame_state_getter(), dtype=np.float32).copy())
         if extra_data_getter is not None:
             marker = extra_data_getter()
@@ -76,7 +125,6 @@ def run_mujoco_playback(
 
     from unilab.visualization import render_many
 
-    cam_kw = dict(camera_kwargs or {})
     use_tracking = bool(cam_kw.pop("cam_tracking", False))
     tracking_env_idx = int(cam_kw.pop("cam_tracking_env_idx", 0))
     tracking_extra_envs = int(cam_kw.pop("cam_tracking_extra_envs", 2))
@@ -92,12 +140,35 @@ def run_mujoco_playback(
             tmp_dir=tmp_dir,
         )
 
-        if use_tracking:
+        if camera_mode == "topdown":
+            assert path_positions is not None
+            topdown_distance, topdown_lookat = resolve_topdown_camera(
+                path_positions,
+                margin=topdown_margin,
+                width=_VIDEO_WIDTH,
+                height=_VIDEO_HEIGHT,
+            )
+            frames = render_many.render_states_get_frames(
+                state_list,
+                model_files,
+                width=_VIDEO_WIDTH,
+                height=_VIDEO_HEIGHT,
+                camera_id=-1,
+                cam_distance=topdown_distance,
+                cam_elevation=-90.0,
+                cam_azimuth=90.0,
+                cam_lookat=topdown_lookat,
+                render_spacing=effective_spacing,
+                marker_positions_list=marker_positions_list,
+                path_positions=path_positions,
+                trail_positions_list=trail_positions_list,
+            )
+        elif use_tracking:
             frames = render_many.render_states_get_frames_tracking(
                 state_list,
                 model_files,
-                width=1280,
-                height=720,
+                width=_VIDEO_WIDTH,
+                height=_VIDEO_HEIGHT,
                 tracking_env_idx=tracking_env_idx,
                 max_extra_envs=tracking_extra_envs,
                 cam_distance=cam_kw.get("cam_distance", 2.0),
@@ -112,8 +183,8 @@ def run_mujoco_playback(
             frames = render_many.render_states_get_frames(
                 state_list,
                 model_files,
-                width=1280,
-                height=720,
+                width=_VIDEO_WIDTH,
+                height=_VIDEO_HEIGHT,
                 camera_id=-1,
                 render_spacing=effective_spacing,
                 marker_positions_list=marker_positions_list,
@@ -122,15 +193,16 @@ def run_mujoco_playback(
                 **cam_kw,
             )
 
-    if not frames:
-        # Rendering was skipped (e.g. no usable off-screen GL backend on a
-        # headless host). render_many already warned with actionable guidance;
-        # don't fail the eval/play run — just skip the video export.
-        print(f"[playback] No frames rendered; skipping video export to {output_video}.")
-        return None
+        if not frames:
+            # Rendering was skipped (e.g. no usable off-screen GL backend on a
+            # headless host). render_many already warned with actionable guidance;
+            # don't fail the eval/play run — just skip the video export.
+            print(f"[playback] No frames rendered; skipping video export to {output_video}.")
+            return None
 
-    ctrl_dt = float(env_cfg_value(env, "ctrl_dt", 1.0 / 60.0))
-    write_playback_video(str(output_video), frames, fps=int(1.0 / ctrl_dt))
+        ctrl_dt = float(env_cfg_value(env, "ctrl_dt", 1.0 / 60.0))
+        video_fps = max(1, int(round(1.0 / (ctrl_dt * frame_stride))))
+        write_playback_video(str(output_video), frames, fps=video_fps)
     return str(output_video)
 
 
