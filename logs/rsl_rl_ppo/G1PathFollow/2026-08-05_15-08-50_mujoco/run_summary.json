@@ -1,0 +1,21 @@
+{
+  "status": "completed",
+  "completed_iterations": 4999,
+  "total_env_steps": 245760000,
+  "final_mean_reward": 1996.9870166015626,
+  "best_mean_reward": 2402.568115234375,
+  "mean_episode_length": 5665.01,
+  "last_checkpoint": "/workspace/UniLab/logs/rsl_rl_ppo/G1PathFollow/2026-08-05_15-08-50_mujoco/model_4999.pt",
+  "training_wall_time_sec": 5113.3391625881195,
+  "algo": "ppo",
+  "task": "G1PathFollow",
+  "sim_backend": "mujoco",
+  "log_dir": "/workspace/UniLab/logs/rsl_rl_ppo/G1PathFollow/2026-08-05_15-08-50_mujoco",
+  "start_time_utc": "2026-08-05T15:08:50.198796+00:00",
+  "end_time_utc": "2026-08-05T16:34:11.108085+00:00",
+  "wall_time_sec": 5120.909282248002,
+  "wandb_run_url": null,
+  "configured_seed": 1,
+  "configured_seed_source": "algo.seed",
+  "effective_seed": 1
+}

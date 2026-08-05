@@ -1,0 +1,86 @@
+# @package _global_
+# Motrix owner for FlashSAC G1 path-following.
+# Keeps the mujoco owner's FlashSAC algo identity and path_follow parameters
+# while adopting Motrix-direction env + reward tuning.
+# Path follow parameters MUST stay identical for sim2sim contract parity.
+training:
+  task_name: G1PathFollow
+  sim_backend: motrix
+  cam_distance: 3.0
+  cam_elevation: -15.0
+  cam_tracking: true
+  play_camera_mode: topdown
+algo:
+  num_envs: 4096
+  learning_starts: 49
+  max_iterations: 20000
+  save_interval: 2000
+  updates_per_step: 8
+  replay_buffer_n: 256
+  tau: 0.05
+env:
+  max_episode_seconds: 600.0
+  numba_acceleration: false
+  control_config:
+    action_scale: 1.0
+  gait_phase_init_mode: "offset_phase"
+  reset_base_qvel_limit: 0.5
+  path_follow:
+    waypoint_threshold: 0.15
+    forward_speed: 0.5
+    heading_stiffness: 2.0
+    yaw_rate_clip: 1.0
+    turn_in_place_angle: 0.8
+    slowdown_distance: 0.5
+    waypoint_pass_distance: 0.4
+    waypoint_info_in_obs: true
+    path_loop: false
+    waypoint_reward_growth: 1.0
+    waypoint_sigma: 1.0
+    path_scale: 3.0
+  domain_rand:
+    randomize_kp: false
+    randomize_kd: false
+  curriculum:
+    enabled: true
+    initial_scale: 0.5
+    min_scale: 0.5
+    max_scale: 1.0
+    level_down_threshold: 150.0
+    level_up_threshold: 750.0
+    degree: 0.001
+  noise_config:
+    level: 0.0
+    scale_gyro: 0.0
+    scale_gravity: 0.0
+    scale_joint_angle: 0.01
+    scale_joint_vel: 0.1
+    scale_linvel: 0.0
+    seed: null
+reward:
+  scales:
+    tracking_lin_vel: 2.2
+    tracking_ang_vel: 1.8
+    penalty_ang_vel_xy: -1.2
+    penalty_orientation: -12.0
+    penalty_action_rate: -2.5
+    lin_vel_z: -2.0
+    base_height: -120.0
+    pose: -0.6
+    penalty_feet_ori: -5.0
+    feet_phase: 6.0
+    alive: 12.0
+    waypoint_proximity: 0.0
+    path_progress: 10.0
+    heading_progress: 5.0
+    waypoint_reached: 20.0
+  tracking_sigma: 0.25
+  base_height_target: 0.754
+  min_base_height: 0.3
+  max_tilt_deg: 65.0
+  gait_frequency: 1.7
+  feet_phase_swing_height: 0.09
+  feet_phase_tracking_sigma: 0.008
+  close_feet_threshold: 0.15
+  waypoint_proximity_sigma: 1.0
+  pose_weights: [0.01, 2.0, 5.0, 0.01, 5.0, 5.0, 0.01, 2.0, 5.0, 0.01, 5.0, 5.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0]

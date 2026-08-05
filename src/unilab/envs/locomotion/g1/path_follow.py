@@ -590,3 +590,4 @@ class G1PathFollowFlatCfg(G1PathFollowEnvCfg):
 # ── Registry ─────────────────────────────────────────────────────────
 
 registry.register_env("G1PathFollow", G1PathFollowEnv, sim_backend="mujoco")
+registry.register_env("G1PathFollow", G1PathFollowEnv, sim_backend="motrix")

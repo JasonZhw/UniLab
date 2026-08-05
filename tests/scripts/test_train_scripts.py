@@ -2446,6 +2446,41 @@ def test_offpolicy_flashsac_g1_path_follow_gait_and_playback_config_composes() -
     assert cfg.reward.scales.base_height == pytest.approx(-120.0)
 
 
+def test_offpolicy_flashsac_g1_path_follow_motrix_config_composes() -> None:
+    cfg = _offpolicy_cfg(["algo=flashsac", "task=flashsac/g1_path_follow/motrix"])
+
+    assert cfg.training.task_name == "G1PathFollow"
+    assert cfg.training.sim_backend == "motrix"
+    assert cfg.training.play_camera_mode == "topdown"
+    assert cfg.env.path_follow.path_scale == pytest.approx(3.0)
+    assert cfg.env.path_follow.forward_speed == pytest.approx(0.5)
+
+
+def test_ppo_g1_path_follow_mujoco_config_composes() -> None:
+    cfg = _ppo_cfg(["task=g1_path_follow/mujoco"])
+
+    assert cfg.training.task_name == "G1PathFollow"
+    assert cfg.training.sim_backend == "mujoco"
+    assert cfg.training.play_camera_mode == "topdown"
+    assert cfg.env.path_follow.path_scale == pytest.approx(3.0)
+    assert cfg.env.path_follow.forward_speed == pytest.approx(0.5)
+    assert cfg.reward.scales.path_progress == pytest.approx(10.0)
+    assert cfg.reward.scales.heading_progress == pytest.approx(5.0)
+    assert cfg.reward.scales.waypoint_reached == pytest.approx(20.0)
+
+
+def test_ppo_g1_path_follow_motrix_config_composes() -> None:
+    cfg = _ppo_cfg(["task=g1_path_follow/motrix"])
+
+    assert cfg.training.task_name == "G1PathFollow"
+    assert cfg.training.sim_backend == "motrix"
+    assert cfg.training.play_camera_mode == "topdown"
+    assert cfg.env.path_follow.path_scale == pytest.approx(3.0)
+    assert cfg.env.path_follow.forward_speed == pytest.approx(0.5)
+    assert cfg.reward.scales.path_progress == pytest.approx(10.0)
+    assert cfg.reward.scales.waypoint_reached == pytest.approx(20.0)
+
+
 def test_offpolicy_g1_rough_terrain_task_composes() -> None:
     cfg = _offpolicy_cfg(["algo=sac", "task=sac/g1_walk_rough/mujoco"])
 

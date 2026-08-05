@@ -1,0 +1,104 @@
+# @package _global_
+# PPO Motrix owner for G1 path-following.
+# Keeps the mujoco owner's path_follow parameters for sim2sim contract parity,
+# while adopting Motrix-direction env + reward tuning.
+training:
+  task_name: G1PathFollow
+  sim_backend: motrix
+  cam_distance: 3.0
+  cam_elevation: -15.0
+  cam_tracking: true
+  play_camera_mode: topdown
+algo:
+  num_envs: 2048
+  max_iterations: 5000
+  empirical_normalization: true
+  obs_groups:
+    actor:
+      - policy
+    critic:
+      - critic
+  policy:
+    actor_hidden_dims: [512, 256, 128]
+    critic_hidden_dims: [512, 256, 128]
+    init_noise_std: 0.5
+  algorithm:
+    learning_rate: 3.0e-4
+    entropy_coef: 5.0e-3
+env:
+  max_episode_seconds: 600.0
+  numba_acceleration: false
+  domain_rand:
+    randomize_kp: false
+    randomize_kd: false
+  control_config:
+    action_scale: 0.5
+  gait_phase_init_mode: "offset_phase"
+  reset_base_qvel_limit: 0.05
+  path_follow:
+    waypoint_threshold: 0.15
+    forward_speed: 0.5
+    heading_stiffness: 2.0
+    yaw_rate_clip: 1.0
+    turn_in_place_angle: 0.8
+    slowdown_distance: 0.5
+    waypoint_pass_distance: 0.4
+    waypoint_info_in_obs: true
+    path_loop: false
+    waypoint_reward_growth: 1.0
+    waypoint_sigma: 1.0
+    path_scale: 3.0
+  curriculum:
+    enabled: true
+    initial_scale: 0.5
+    min_scale: 0.5
+    max_scale: 1.0
+    level_down_threshold: 150.0
+    level_up_threshold: 750.0
+    degree: 0.001
+  noise_config:
+    level: 1.0
+    scale_joint_angle: 0.01
+    scale_joint_vel: 1.5
+    scale_gyro: 0.2
+    scale_gravity: 0.0
+    scale_linvel: 0.0
+    seed: null
+reward:
+  scales:
+    tracking_lin_vel: 2.0
+    tracking_ang_vel: 0.25
+    forward_progress: 0.0
+    under_speed: -0.2
+    upper_body_pose: -0.05
+    penalty_feet_ori: 0.0
+    feet_phase: 1.2
+    feet_phase_contrast: 1.5
+    feet_phase_contact: 1.0
+    feet_double_stance: -1.0
+    lin_vel_z: -1.0
+    ang_vel_xy: -0.2
+    base_height: -120.0
+    orientation: -2.5
+    action_rate: -0.005
+    pose: -0.05
+    alive: 10.0
+    waypoint_proximity: 0.0
+    path_progress: 10.0
+    heading_progress: 5.0
+    waypoint_reached: 20.0
+  tracking_sigma: 0.25
+  base_height_target: 0.765
+  min_base_height: 0.5
+  max_tilt_deg: 35.0
+  gait_frequency: 1.7
+  feet_phase_swing_height: 0.09
+  feet_phase_tracking_sigma: 0.008
+  close_feet_threshold: 0.15
+  waypoint_proximity_sigma: 1.0
+  min_forward_speed_for_gait_reward: 0.05
+  pose_weights: [0.01, 2.0, 5.0, 0.01, 5.0, 5.0, 0.01, 2.0, 5.0, 0.01, 5.0, 5.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0]
+play_profile:
+  enabled: true
+  env:
+    render_spacing: 2.0

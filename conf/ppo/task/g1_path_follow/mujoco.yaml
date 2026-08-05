@@ -1,0 +1,86 @@
+# @package _global_
+# PPO MuJoCo owner for G1 path-following.
+# The robot follows an "AMD YES!" waypoint path using heading P-control.
+training:
+  task_name: G1PathFollow
+  sim_backend: mujoco
+  cam_distance: 3.0
+  cam_elevation: -15.0
+  cam_tracking: true
+  play_camera_mode: topdown
+algo:
+  num_envs: 2048
+  max_iterations: 5000
+  empirical_normalization: false
+  obs_groups:
+    actor:
+      - actor
+  policy:
+    actor_hidden_dims: [512, 256, 128]
+    critic_hidden_dims: [512, 256, 128]
+env:
+  max_episode_seconds: 600.0
+  numba_acceleration: false
+  control_config:
+    action_scale: 0.25
+  gait_phase_init_mode: "offset_phase"
+  reset_base_qvel_limit: 0.5
+  path_follow:
+    waypoint_threshold: 0.15
+    forward_speed: 0.5
+    heading_stiffness: 2.0
+    yaw_rate_clip: 1.0
+    turn_in_place_angle: 0.8
+    slowdown_distance: 0.5
+    waypoint_pass_distance: 0.4
+    waypoint_info_in_obs: true
+    path_loop: false
+    waypoint_reward_growth: 1.0
+    waypoint_sigma: 1.0
+    path_scale: 3.0
+  curriculum:
+    enabled: true
+    initial_scale: 0.5
+    min_scale: 0.5
+    max_scale: 1.0
+    level_down_threshold: 150.0
+    level_up_threshold: 750.0
+    degree: 0.001
+  noise_config:
+    level: 1.0
+    scale_joint_angle: 0.01
+    scale_joint_vel: 1.5
+    scale_gyro: 0.2
+    scale_gravity: 0.0
+    scale_linvel: 0.0
+    seed: null
+reward:
+  scales:
+    tracking_lin_vel: 2.0
+    tracking_ang_vel: 0.2
+    lin_vel_z: -1.0
+    ang_vel_xy: -0.25
+    base_height: -120.0
+    orientation: -5.0
+    action_rate: -0.01
+    pose: -0.1
+    feet_phase: 1.0
+    alive: 10.0
+    waypoint_proximity: 0.0
+    path_progress: 10.0
+    heading_progress: 5.0
+    waypoint_reached: 20.0
+  tracking_sigma: 0.25
+  base_height_target: 0.754
+  min_base_height: 0.55
+  max_tilt_deg: 25.0
+  gait_frequency: 1.7
+  feet_phase_swing_height: 0.09
+  feet_phase_tracking_sigma: 0.008
+  close_feet_threshold: 0.15
+  waypoint_proximity_sigma: 1.0
+  pose_weights: [0.01, 1.0, 5.0, 0.01, 5.0, 5.0, 0.01, 1.0, 5.0, 0.01, 5.0, 5.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0]
+play_profile:
+  enabled: true
+  env:
+    render_spacing: 2.0
