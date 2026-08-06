@@ -128,14 +128,12 @@ git rev-parse HEAD   # 记录当前 commit
 # 2. 安装 uv (Python 包管理器)
 curl -LsSf https://astral.sh/uv/install.sh | sh
 
-# 3. 安装依赖 (含 ROCm/PyTorch)
-uv sync
+# 3. AMD GPU：同步 ROCm/PyTorch、MuJoCo 和 MotrixSim 依赖
+# 该 target 内部已执行 uv sync --extra mujoco --extra motrix，勿再先跑普通 uv sync
+make sync-rocm
 
-# 4. AMD GPU 用户额外安装 MotrixSim 后端
-uv sync --extra motrix
-
-# 5. 验证环境
-uv run python -c "
+# 4. 验证环境；--no-sync 防止运行时重新解析或覆盖 ROCm 环境
+uv run --no-sync python -c "
 import torch; print('PyTorch:', torch.__version__);
 print('CUDA/ROCm available:', torch.cuda.is_available());
 print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'N/A')
@@ -146,11 +144,11 @@ print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'N
 
 ```bash
 # === FlashSAC + MuJoCo ===
-uv run train --algo flashsac --task g1_path_follow --sim mujoco \
+uv run --no-sync train --algo flashsac --task g1_path_follow --sim mujoco \
   algo.seed=1 training.no_play=true
 
 # === FlashSAC + MotrixSim (AMD GPU) ===
-uv run train --algo flashsac --task g1_path_follow --sim motrix \
+uv run --no-sync train --algo flashsac --task g1_path_follow --sim motrix \
   algo.seed=1 training.no_play=true
 ```
 
@@ -174,14 +172,14 @@ uv run train --algo flashsac --task g1_path_follow --sim motrix \
 RUN_DIR="logs/flash_sac/G1PathFollow/<timestamp>_mujoco"
 
 # Topdown 视角 — 路径 overlay (金色球/线 = waypoints, 橙红 = 机器人轨迹)
-MUJOCO_GL=egl uv run eval --algo flashsac --task g1_path_follow --sim mujoco \
+MUJOCO_GL=egl uv run --no-sync eval --algo flashsac --task g1_path_follow --sim mujoco \
   --load-run "<timestamp>_mujoco" --render-mode record \
   training.play_env_num=1 training.play_camera_mode=topdown \
   training.play_steps=12000 training.play_frame_stride=2
 mv "${RUN_DIR}/play_video.mp4" "${RUN_DIR}/play_video_topdown.mp4"
 
 # Default 跟随视角 — 观察步态、身体姿态、转弯
-MUJOCO_GL=egl uv run eval --algo flashsac --task g1_path_follow --sim mujoco \
+MUJOCO_GL=egl uv run --no-sync eval --algo flashsac --task g1_path_follow --sim mujoco \
   --load-run "<timestamp>_mujoco" --render-mode record \
   training.play_env_num=1 training.play_camera_mode=default \
   training.cam_tracking=true training.cam_distance=4.0 \
@@ -199,7 +197,7 @@ MotrixSim checkpoint 只录制第三人称跟随视频：
 ```bash
 MOTRIX_RUN_DIR="logs/flash_sac/G1PathFollow/<timestamp>_motrix"
 
-uv run eval --algo flashsac --task g1_path_follow --sim motrix \
+uv run --no-sync eval --algo flashsac --task g1_path_follow --sim motrix \
   --load-run "<timestamp>_motrix" --render-mode record \
   training.play_env_num=1 training.cam_tracking=true training.cam_distance=4.0 \
   training.cam_elevation=-10.0 training.play_steps=12000 training.play_frame_stride=2
@@ -217,7 +215,7 @@ Motrix 当前相机适配层使用 `cam_tracking`、`cam_distance`、`cam_elevat
 ```bash
 mkdir -p outputs
 
-uv run scripts/motion/evaluate_g1_acrobatic_combo.py \
+uv run --no-sync scripts/motion/evaluate_g1_acrobatic_combo.py \
   logs/rsl_rl_ppo/G1FlipTracking/RadeonG1Lab_2026-08-06_mujoco/final_ppo_policy.pt \
   --steps 850 --num-envs 16 --require-completions 16 \
   --maximum-termination-fraction 0.10 --maximum-joint-rmse-p95 0.60 \
@@ -225,7 +223,7 @@ uv run scripts/motion/evaluate_g1_acrobatic_combo.py \
   --anchor-ori-threshold 1.20 \
   --json outputs/g1_acrobatic_combo_evaluation.json --strict
 
-uv run scripts/motion/render_g1_acrobatic_combo.py \
+uv run --no-sync scripts/motion/render_g1_acrobatic_combo.py \
   logs/rsl_rl_ppo/G1FlipTracking/RadeonG1Lab_2026-08-06_mujoco/final_ppo_policy.pt \
   --steps 850 --video outputs/g1_acrobatic_combo.mp4 \
   --json outputs/g1_acrobatic_combo_rollout.json \
@@ -235,7 +233,7 @@ uv run scripts/motion/render_g1_acrobatic_combo.py \
 靠墙后空翻严格评估并重新渲染：
 
 ```bash
-uv run scripts/motion/evaluate_g1_wall_flip_ppo.py \
+uv run --no-sync scripts/motion/evaluate_g1_wall_flip_ppo.py \
   logs/rsl_rl_ppo/G1WallFlipTracking/RadeonG1Lab_2026-07-26_mujoco/final_ppo_policy.pt \
   --motion-file logs/rsl_rl_ppo/G1WallFlipTracking/RadeonG1Lab_2026-07-26_mujoco/reference_motion.npz \
   --steps 250 --json outputs/g1_wall_flip_evaluation.json \
@@ -379,7 +377,7 @@ GIF 仅用于 README 快速预览；正式证据仍使用 artifact 中的原始 
 ```
 [0:00-1:00]  PPT 封面 → 团队介绍 → 一句话项目定位
 [1:00-2:30]  技术架构图 + heading P-control 动画 → 解释为什么这好玩
-[2:30-4:00]  复现演示: 终端输入 clone → uv sync → train 命令 → 训练中 TensorBoard 截图
+[2:30-4:00]  复现演示: 终端输入 clone → make sync-rocm → train 命令 → 训练中 TensorBoard 截图
 [4:00-6:20]  训练成果播放:
               4:00-4:30  Topdown 视角 — AMD YES 路径 overlay + 机器人行走轨迹
               4:30-5:15  Default 跟随视角 — 步态、转弯、身体控制细节
@@ -480,30 +478,30 @@ docs/
 
 ```bash
 # 正式训练 MuJoCo
-uv run train --algo flashsac --task g1_path_follow --sim mujoco algo.seed=1 training.no_play=true
+uv run --no-sync train --algo flashsac --task g1_path_follow --sim mujoco algo.seed=1 training.no_play=true
 
 # 正式训练 MotrixSim
-uv run train --algo flashsac --task g1_path_follow --sim motrix algo.seed=1 training.no_play=true
+uv run --no-sync train --algo flashsac --task g1_path_follow --sim motrix algo.seed=1 training.no_play=true
 
 # 录制 topdown 视频
-uv run eval --algo flashsac --task g1_path_follow --sim mujoco \
+uv run --no-sync eval --algo flashsac --task g1_path_follow --sim mujoco \
   --load-run "<run>" --render-mode record \
   training.play_env_num=1 training.play_camera_mode=topdown training.play_steps=12000
 
 # 录制 default 视频
-uv run eval --algo flashsac --task g1_path_follow --sim mujoco \
+uv run --no-sync eval --algo flashsac --task g1_path_follow --sim mujoco \
   --load-run "<run>" --render-mode record \
   training.play_env_num=1 training.play_camera_mode=default \
   training.cam_tracking=true training.play_steps=12000
 
 # 录制 MotrixSim 第三人称跟随视频（只需这一个视角）
-uv run eval --algo flashsac --task g1_path_follow --sim motrix \
+uv run --no-sync eval --algo flashsac --task g1_path_follow --sim motrix \
   --load-run "<motrix_run>" --render-mode record \
   training.play_env_num=1 training.cam_tracking=true training.cam_distance=4.0 \
   training.cam_elevation=-10.0 training.play_steps=12000
 
 # 评估连续空中特技组合
-uv run scripts/motion/evaluate_g1_acrobatic_combo.py \
+uv run --no-sync scripts/motion/evaluate_g1_acrobatic_combo.py \
   logs/rsl_rl_ppo/G1FlipTracking/RadeonG1Lab_2026-08-06_mujoco/final_ppo_policy.pt \
   --steps 850 --num-envs 16 --require-completions 16 \
   --maximum-termination-fraction 0.10 --maximum-joint-rmse-p95 0.60 \
@@ -511,7 +509,7 @@ uv run scripts/motion/evaluate_g1_acrobatic_combo.py \
   --anchor-ori-threshold 1.20 --json outputs/g1_acrobatic_combo_evaluation.json --strict
 
 # 评估靠墙后空翻
-uv run scripts/motion/evaluate_g1_wall_flip_ppo.py \
+uv run --no-sync scripts/motion/evaluate_g1_wall_flip_ppo.py \
   logs/rsl_rl_ppo/G1WallFlipTracking/RadeonG1Lab_2026-07-26_mujoco/final_ppo_policy.pt \
   --motion-file logs/rsl_rl_ppo/G1WallFlipTracking/RadeonG1Lab_2026-07-26_mujoco/reference_motion.npz \
   --steps 250 --json outputs/g1_wall_flip_evaluation.json --strict
