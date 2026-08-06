@@ -1,0 +1,21 @@
+{
+  "status": "completed",
+  "completed_iterations": 6499,
+  "total_env_steps": 12288000,
+  "final_mean_reward": 73.3958023071289,
+  "best_mean_reward": 73.90081024169922,
+  "mean_episode_length": 500.0,
+  "last_checkpoint": "/root/runs/radeon-g1/ppo/wall-flip-finetune/G1WallFlipTracking/2026-07-26_02-54-29_mujoco/model_6499.pt",
+  "training_wall_time_sec": 312.59209966659546,
+  "algo": "ppo",
+  "task": "G1WallFlipTracking",
+  "sim_backend": "mujoco",
+  "log_dir": "/root/runs/radeon-g1/ppo/wall-flip-finetune/G1WallFlipTracking/2026-07-26_02-54-29_mujoco",
+  "start_time_utc": "2026-07-26T02:54:29.514201+00:00",
+  "end_time_utc": "2026-07-26T02:59:44.356018+00:00",
+  "wall_time_sec": 314.84181681321934,
+  "wandb_run_url": null,
+  "configured_seed": 1,
+  "configured_seed_source": "algo.seed",
+  "effective_seed": 1
+}
