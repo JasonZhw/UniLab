@@ -384,22 +384,7 @@ These artifacts connect configuration, wall time, checkpoint, evaluation, and vi
 
 GIFs provide lightweight README previews. The original MP4 files, checkpoints, evaluation JSON, and SHA-256 manifests remain the authoritative submission evidence.
 
-### 4.2 Suggested 5–8 Minute Demo Structure
-
-```text
-[0:00–1:00]  Project title, team introduction, and one-sentence positioning
-[1:00–2:30]  Architecture and heading P-controller explanation
-[2:30–4:00]  Reproduction: clone → make sync-rocm → train → TensorBoard
-[4:00–6:20]  Results:
-              4:00–4:30  AMD YES top-down route and executed trail
-              4:30–5:15  Default tracking view: gait, turning, and posture
-              5:15–5:50  Aerial combo
-              5:50–6:10  Wall-assisted backflip
-              6:10–6:20  Failure cases and robustness boundaries
-[6:20–7:20]  AMD GPU telemetry, throughput comparison, conclusions, and outlook
-```
-
-### 4.3 Available Video Assets
+### 4.2 Available Video Assets
 
 | Video | Content | Location |
 |---|---|---|
