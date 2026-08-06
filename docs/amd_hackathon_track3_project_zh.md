@@ -1,5 +1,9 @@
 # RadeonG1 Lab — AMD Radeon Hackathon Track 3 项目报告
 
+<p align="center">
+  <img src="radeong1lab-track3-overview.png" alt="RadeonG1 Lab Track 3 Physical AI project overview" width="100%">
+</p>
+
 > **基于 UniLab 的 G1 人形机器人：长时程路径导航 × 高动态空中特技**
 >
 > 基于 contract-driven RL infrastructure，在 AMD Radeon GPU 上完成 MuJoCo + MotrixSim 双后端训练。
@@ -21,6 +25,12 @@ RadeonG1 Lab 基于 UniLab 强化学习框架，训练 Unitree G1 人形机器�
 - 从 "velocity command" 到 "waypoint navigation" 的抽象跃升 — robot 学会"往哪走"而非"怎么走"
 - 同一套 contract-driven infrastructure 同时支撑路径导航和高动态特技
 - 在 AMD Radeon GPU 上通过 MotrixSim 完成端到端训练
+
+<p align="center">
+  <img src="AMDYES.png" alt="G1 follows the AMD YES waypoint path" width="100%">
+</p>
+
+<p align="center"><em>Path Follow 结果：金色节点与连线为 AMD YES waypoints，橙红色轨迹为 G1 实际行走路径。</em></p>
 
 ### 1.1 路径任务为什么难
 
@@ -116,7 +126,10 @@ uv run train --algo flashsac --task g1_path_follow --sim motrix \
 
 ### 2.3 产出视频
 
-每个 backend 产出两个视角的视频：
+视频策略按 backend 区分：
+
+- **MuJoCo**：录制 `topdown` 和 `default` 两个视角。Topdown 用于展示完整 AMD YES 路径与实际轨迹；default 用于观察步态、姿态和转弯。
+- **MotrixSim**：只录制一个 `default` 第三人称跟随视角，用于证明 Motrix checkpoint 的稳定行走效果。目前不要求 Motrix 复刻 MuJoCo 的 topdown waypoint/trail overlay。
 
 > ⚠️ **无桌面环境 (headless server) 必须设置 `MUJOCO_GL=egl`**，否则 MuJoCo renderer 会因找不到 X11/OpenGL 而崩溃：
 > ```bash
@@ -143,6 +156,27 @@ MUJOCO_GL=egl uv run eval --algo flashsac --task g1_path_follow --sim mujoco \
   training.cam_elevation=-10.0 training.play_steps=12000 training.play_frame_stride=2
 mv "${RUN_DIR}/play_video.mp4" "${RUN_DIR}/play_video_default.mp4"
 ```
+
+MuJoCo owner 配置默认使用 `default` 跟随相机（4 m 距离、-10° 仰角）；
+只有显式设置 `training.play_camera_mode=topdown` 才会启用完整路径俯视图。
+`default` 视频不绘制完整 waypoint 连线和累计轨迹，以便清楚观察脚步、身体姿态和转弯。
+两次录制都会先写入同一个 `play_video.mp4`，因此每次录制结束后必须立即按上面命令重命名。
+
+MotrixSim checkpoint 只录制第三人称跟随视频：
+
+```bash
+MOTRIX_RUN_DIR="logs/flash_sac/G1PathFollow/<timestamp>_motrix"
+
+uv run eval --algo flashsac --task g1_path_follow --sim motrix \
+  --load-run "<timestamp>_motrix" --render-mode record \
+  training.play_env_num=1 training.cam_tracking=true training.cam_distance=4.0 \
+  training.cam_elevation=-10.0 training.play_steps=12000 training.play_frame_stride=2
+mv "${MOTRIX_RUN_DIR}/play_video.mp4" "${MOTRIX_RUN_DIR}/play_video_default.mp4"
+```
+
+Motrix 当前相机适配层使用 `cam_tracking`、`cam_distance`、`cam_elevation` 和
+`cam_azimuth` 控制系统相机；不将 `training.play_camera_mode=topdown` 作为带路径 overlay
+的俯视渲染模式。因此比赛素材中保留 Motrix 的单一第三人称视角即可，无需重复录制第二视角。
 
 ---
 
@@ -316,7 +350,6 @@ tests/scripts/test_train_scripts.py           # 4 项 config compose 测试
 
 docs/
 ├── amd_hackathon_track3_project_zh.md        # 本文 (综合项目文档)
-├── amd_hackathon_amd_evidence_runbook.md     # AMD 遥测采集指南
 └── amd_hackathon_g1_acrobatic_combo.md       # 空翻组合专项说明
 ```
 
@@ -339,6 +372,12 @@ uv run eval --algo flashsac --task g1_path_follow --sim mujoco \
   --load-run "<run>" --render-mode record \
   training.play_env_num=1 training.play_camera_mode=default \
   training.cam_tracking=true training.play_steps=12000
+
+# 录制 MotrixSim 第三人称跟随视频（只需这一个视角）
+uv run eval --algo flashsac --task g1_path_follow --sim motrix \
+  --load-run "<motrix_run>" --render-mode record \
+  training.play_env_num=1 training.cam_tracking=true training.cam_distance=4.0 \
+  training.cam_elevation=-10.0 training.play_steps=12000
 ```
 
 ### C. 按比赛评分的证据映射

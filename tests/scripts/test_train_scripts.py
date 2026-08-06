@@ -2439,11 +2439,26 @@ def test_offpolicy_flashsac_g1_path_follow_gait_and_playback_config_composes() -
 
     assert cfg.training.task_name == "G1PathFollow"
     assert cfg.training.sim_backend == "mujoco"
-    assert cfg.training.play_camera_mode == "topdown"
+    assert cfg.training.play_camera_mode == "default"
+    assert cfg.training.cam_tracking is True
+    assert cfg.training.cam_distance == pytest.approx(4.0)
+    assert cfg.training.cam_elevation == pytest.approx(-10.0)
     assert cfg.env.path_follow.forward_speed == pytest.approx(0.5)
     assert cfg.reward.gait_frequency == pytest.approx(1.7)
     assert cfg.reward.scales.lin_vel_z == pytest.approx(-2.0)
     assert cfg.reward.scales.base_height == pytest.approx(-120.0)
+
+
+def test_offpolicy_flashsac_g1_path_follow_can_select_topdown_playback() -> None:
+    cfg = _offpolicy_cfg(
+        [
+            "algo=flashsac",
+            "task=flashsac/g1_path_follow/mujoco",
+            "training.play_camera_mode=topdown",
+        ]
+    )
+
+    assert cfg.training.play_camera_mode == "topdown"
 
 
 def test_offpolicy_flashsac_g1_path_follow_motrix_config_composes() -> None:

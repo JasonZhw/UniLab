@@ -4,10 +4,13 @@
 training:
   task_name: G1PathFollow
   sim_backend: mujoco
-  cam_distance: 3.0
-  cam_elevation: -15.0
+  # Keep the task default suitable for inspecting gait.  The README/report
+  # recording command opts into the route overview with
+  # training.play_camera_mode=topdown.
+  cam_distance: 4.0
+  cam_elevation: -10.0
   cam_tracking: true
-  play_camera_mode: topdown
+  play_camera_mode: default
 algo:
   num_envs: 4096
   learning_starts: 49

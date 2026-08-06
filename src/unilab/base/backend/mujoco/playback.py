@@ -176,8 +176,11 @@ def run_mujoco_playback(
                 cam_azimuth=cam_kw.get("cam_azimuth", 90),
                 render_spacing=effective_spacing,
                 marker_positions_list=marker_positions_list,
-                path_positions=path_positions,
-                trail_positions_list=trail_positions_list,
+                # The full route and accumulated trail belong to the top-down
+                # evidence view.  Omitting them here keeps the default tracking
+                # view focused on gait, posture, and turning behaviour.
+                path_positions=None,
+                trail_positions_list=None,
             )
         else:
             frames = render_many.render_states_get_frames(
@@ -188,8 +191,8 @@ def run_mujoco_playback(
                 camera_id=-1,
                 render_spacing=effective_spacing,
                 marker_positions_list=marker_positions_list,
-                path_positions=path_positions,
-                trail_positions_list=trail_positions_list,
+                path_positions=None,
+                trail_positions_list=None,
                 **cam_kw,
             )
 
