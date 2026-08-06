@@ -16,6 +16,9 @@ import torch
 from omegaconf import OmegaConf
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_REFERENCE_MOTION = (
+    REPO_ROOT / "logs/rsl_rl_ppo/G1FlipTracking/RadeonG1Lab_2026-08-06_mujoco/reference_motion.npz"
+)
 sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(REPO_ROOT / "src"))
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
@@ -36,7 +39,7 @@ from unilab.utils.device import get_default_device  # noqa: E402
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("checkpoint", type=Path)
-    parser.add_argument("--motion-file", type=Path)
+    parser.add_argument("--motion-file", type=Path, default=DEFAULT_REFERENCE_MOTION)
     parser.add_argument("--steps", type=int, default=250)
     parser.add_argument("--video", type=Path)
     parser.add_argument("--json", type=Path)

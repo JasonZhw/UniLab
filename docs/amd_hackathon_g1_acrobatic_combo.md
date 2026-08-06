@@ -23,7 +23,9 @@ The final artifacts are stored at:
 logs/rsl_rl_ppo/G1FlipTracking/RadeonG1Lab_2026-08-06_mujoco/
 |-- final_ppo_policy.pt
 |-- play_video.mp4
-`-- run_config.json
+|-- reference_motion.npz
+|-- run_config.json
+`-- SHA256SUMS
 ```
 
 The policy checkpoint SHA-256 is:
@@ -39,6 +41,10 @@ simulation, and the RSL-RL-compatible PPO pipeline. The final stage used 512
 parallel environments, seed 2, a learning rate of `1e-5`, and a 16-second
 episode horizon. PyTorch policy optimization ran on an AMD Radeon GPU through
 ROCm.
+
+The policy was trained by tracking the included reference motion with PPO.
+The reference supplies target motion observations, while the learned policy
+produces feedback actions from the current simulated G1 state.
 
 The reward combines root pose, body pose and velocity, joint pose and velocity,
 end-effector height, root angular velocity, foot placement, action smoothness,
@@ -70,12 +76,12 @@ based on UniLab commit `a77f1ca14207031b37420af87e00bc92a747e526`.
 
 ## Reference Motion
 
-The authorized reference trajectory is intentionally not committed. UniLab's
-motion-tracking policy still uses that trajectory as an observation-conditioning
-signal during training and evaluation. It is not replayed as robot control.
-
-Set `REFERENCE_MOTION` to the authorized local NPZ before running the commands
-below. Its expected SHA-256 is:
+The included `reference_motion.npz` is the public reference trajectory used
+for PPO motion-tracking training and evaluation. UniLab exposes its target state
+as policy conditioning, while the learned policy computes feedback actions from
+the current simulated G1 state. The demo is therefore a policy rollout, not a
+kinematic replay. The project team has confirmed public redistribution
+permission for this processed trajectory. Its expected SHA-256 is:
 
 ```text
 69340d995aeac6f1a1d8ed85cec2b8220663c131024f40f013417381176f85af
@@ -87,10 +93,9 @@ Install the repository environment following the main UniLab README. Run the
 deterministic 16-environment evaluation:
 
 ```bash
-export REFERENCE_MOTION=/absolute/path/to/04_fourth_flip_upright_recovery_tracking.npz
+mkdir -p outputs
 uv run scripts/motion/evaluate_g1_acrobatic_combo.py \
   logs/rsl_rl_ppo/G1FlipTracking/RadeonG1Lab_2026-08-06_mujoco/final_ppo_policy.pt \
-  --motion-file "$REFERENCE_MOTION" \
   --steps 850 \
   --num-envs 16 \
   --require-completions 16 \
@@ -99,7 +104,7 @@ uv run scripts/motion/evaluate_g1_acrobatic_combo.py \
   --ee-body-pos-z-threshold 0.60 \
   --anchor-pos-z-threshold 0.45 \
   --anchor-ori-threshold 1.20 \
-  --json /tmp/g1_acrobatic_combo_evaluation.json \
+  --json outputs/g1_acrobatic_combo_evaluation.json \
   --strict
 ```
 
@@ -108,10 +113,9 @@ Render a fresh deterministic MuJoCo rollout:
 ```bash
 uv run scripts/motion/render_g1_acrobatic_combo.py \
   logs/rsl_rl_ppo/G1FlipTracking/RadeonG1Lab_2026-08-06_mujoco/final_ppo_policy.pt \
-  --motion-file "$REFERENCE_MOTION" \
   --steps 850 \
-  --video /tmp/g1_acrobatic_combo.mp4 \
-  --json /tmp/g1_acrobatic_combo_rollout.json \
+  --video outputs/g1_acrobatic_combo.mp4 \
+  --json outputs/g1_acrobatic_combo_rollout.json \
   --disable-reset-randomization \
   --camera-distance 3.0
 ```
@@ -119,7 +123,6 @@ uv run scripts/motion/render_g1_acrobatic_combo.py \
 Re-run the final PPO training stage:
 
 ```bash
-export REFERENCE_MOTION=/absolute/path/to/04_fourth_flip_upright_recovery_tracking.npz
 scripts/motion/train_g1_acrobatic_combo.sh 1800
 ```
 
@@ -130,5 +133,5 @@ historical curriculum also requires separately authorized intermediate assets.
 ## Licensing
 
 UniLab repository licensing and notices remain authoritative for source code.
-The checkpoint and demo are contributed for the competition submission. No
-third-party reference trajectory is redistributed by this branch.
+The checkpoint, demo, and processed reference motion are distributed for the
+competition submission with public redistribution permission.
