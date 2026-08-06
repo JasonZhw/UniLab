@@ -18,7 +18,7 @@ RadeonG1 Lab 基于 UniLab 强化学习框架，训练 Unitree G1 人形机器�
 |------|------|------|------|------|
 | 长时程路径导航 | "AMD YES!" 字母路径跟随 | FlashSAC | MuJoCo + MotrixSim | ✅ 双后端训练完成 |
 | 高动态组合技能 | 前空翻→前手翻→连续后空翻→站立恢复 | PPO | MuJoCo | ✅ 确定性 rollout 验证 |
-| 壁面辅助技能 | 靠墙起跳并完成后空翻着陆 | PPO | MuJoCo | ✅ 严格评估通过 |
+| 靠墙后空翻 | 靠墙起跳并完成后空翻着陆 | PPO | MuJoCo | ✅ 严格评估通过 |
 
 **核心亮点**：
 
@@ -346,9 +346,33 @@ artifact 中的 `SHA256SUMS` 可用于验证 checkpoint、视频、参考动作�
 
 ## 4. Demo 展示
 
-### 4.1 演示视频
+### 4.1 动态预览与完整演示
 
 > 🎬 完整项目演示视频：[待录制，此处放置链接]
+
+<table>
+  <tr>
+    <td align="center" colspan="2">
+      <img src="media/path_follow_topdown_preview.gif" alt="AMD YES path-following top-down preview" width="100%"><br>
+      <b>FlashSAC Path Follow</b><br>
+      <sub>MuJoCo topdown time-lapse：金色 waypoint 路径与橙红色实际轨迹</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="media/g1_acrobatic_combo_preview.gif" alt="G1 acrobatic combo PPO rollout" width="100%"><br>
+      <b>PPO 连续空中特技组合</b><br>
+      <sub>前空翻 → 前手翻 → 连续后空翻 → 站立恢复</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="media/g1_wall_flip_preview.gif" alt="G1 wall-assisted backflip PPO rollout" width="100%"><br>
+      <b>PPO 靠墙后空翻</b><br>
+      <sub>墙面接触 → 后空翻 → 双足落地</sub>
+    </td>
+  </tr>
+</table>
+
+GIF 仅用于 README 快速预览；正式证据仍使用 artifact 中的原始 MP4、checkpoint、评估 JSON 和 SHA-256 校验文件。
 
 ### 4.2 Demo 视频结构 (建议 5-8 分钟)
 
@@ -445,7 +469,11 @@ tests/scripts/test_train_scripts.py           # 4 项 config compose 测试
 docs/
 ├── amd_hackathon_track3_project_zh.md        # 本文 (综合项目文档)
 ├── amd_hackathon_g1_acrobatic_combo.md       # 连续空中特技组合专项说明
-└── amd_hackathon_g1_wall_flip_ppo.md          # 靠墙后空翻专项说明
+├── amd_hackathon_g1_wall_flip_ppo.md          # 靠墙后空翻专项说明
+└── media/                                     # README 动态预览 GIF
+    ├── path_follow_topdown_preview.gif
+    ├── g1_acrobatic_combo_preview.gif
+    └── g1_wall_flip_preview.gif
 ```
 
 ### B. 训练命令速查

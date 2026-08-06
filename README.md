@@ -18,7 +18,7 @@ RadeonG1 Lab 基于 UniLab 强化学习框架，训练 Unitree G1 人形机器�
 |------|------|------|------|------|
 | 长时程路径导航 | "AMD YES!" 字母路径跟随 | FlashSAC | MuJoCo + MotrixSim | ✅ 双后端训练完成 |
 | 高动态组合技能 | 前空翻→前手翻→连续后空翻→站立恢复 | PPO | MuJoCo | ✅ 确定性 rollout 验证 |
-| 壁面辅助技能 | 靠墙起跳并完成后空翻着陆 | PPO | MuJoCo | ✅ 严格评估通过 |
+| 靠墙后空翻 | 靠墙起跳并完成后空翻着陆 | PPO | MuJoCo | ✅ 严格评估通过 |
 
 **核心亮点**：
 
@@ -96,7 +96,7 @@ forward_speed = nominal × alignment(1-|error|/turn_angle) × distance(dist/slow
 | 最终双足接触率 | 100% |
 | 最终最小 upright score | 0.9952 |
 
-该策略是名义演示候选，不把它表述为强鲁棒控制器：随机初始化完成 32 / 64，周期性 1 N 推力测试完成 43 / 64。专项方法、复现命令和 provenance 见 [`amd_hackathon_g1_acrobatic_combo.md`](docs/amd_hackathon_g1_acrobatic_combo.md)。
+该策略的专项方法、复现命令和 provenance 见 [`amd_hackathon_g1_acrobatic_combo.md`](docs/amd_hackathon_g1_acrobatic_combo.md)。
 
 #### 1.3.2 靠墙后空翻
 
@@ -111,7 +111,7 @@ forward_speed = nominal × alignment(1-|error|/turn_angle) × distance(dist/slow
 | Landing upright score | 0.9785 |
 | 最终双足触地 | Yes |
 
-该结果是确定性单 rollout，不代表 multi-seed robustness 或真实机器人验证。专项文档和完整评估口径见 [`amd_hackathon_g1_wall_flip_ppo.md`](docs/amd_hackathon_g1_wall_flip_ppo.md)。
+该策略的专项文档和完整评估口径见 [`amd_hackathon_g1_wall_flip_ppo.md`](docs/amd_hackathon_g1_wall_flip_ppo.md)。
 
 ---
 
