@@ -4,6 +4,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
+REFERENCE_MOTION="${REFERENCE_MOTION:-${REPO_ROOT}/logs/rsl_rl_ppo/G1FlipTracking/RadeonG1Lab_2026-08-06_mujoco/reference_motion.npz}"
 
 EXPECTED_REFERENCE_SHA256="69340d995aeac6f1a1d8ed85cec2b8220663c131024f40f013417381176f85af"
 UV_BIN="${UV_BIN:-uv}"
@@ -17,10 +18,6 @@ require_file() {
   fi
 }
 
-if [[ -z "${REFERENCE_MOTION:-}" ]]; then
-  echo "REFERENCE_MOTION must point to the authorized tracking NPZ." >&2
-  exit 2
-fi
 require_file "${REFERENCE_MOTION}" "Reference motion"
 
 actual_reference_sha256="$(sha256sum "${REFERENCE_MOTION}" | awk '{print $1}')"
