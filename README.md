@@ -12,12 +12,13 @@
 
 ## 1. 项目概述
 
-RadeonG1 Lab 基于 UniLab 强化学习框架，训练 Unitree G1 人形机器人完成两类高难度任务：
+RadeonG1 Lab 基于 UniLab 强化学习框架，训练 Unitree G1 人形机器人完成路径导航与两类高动态运动技能：
 
 | 能力 | 任务 | 算法 | 后端 | 状态 |
 |------|------|------|------|------|
 | 长时程路径导航 | "AMD YES!" 字母路径跟随 | FlashSAC | MuJoCo + MotrixSim | ✅ 双后端训练完成 |
-| 高动态运动技能 | 连续空翻组合 (前空翻→前手翻→后空翻) | PPO | MuJoCo | ✅ 训练完成 |
+| 高动态组合技能 | 前空翻→前手翻→连续后空翻→站立恢复 | PPO | MuJoCo | ✅ 确定性 rollout 验证 |
+| 壁面辅助技能 | 靠墙起跳并完成后空翻着陆 | PPO | MuJoCo | ✅ 严格评估通过 |
 
 **核心亮点**：
 
@@ -25,6 +26,7 @@ RadeonG1 Lab 基于 UniLab 强化学习框架，训练 Unitree G1 人形机器�
 - 从 "velocity command" 到 "waypoint navigation" 的抽象跃升 — robot 学会"往哪走"而非"怎么走"
 - 同一套 contract-driven infrastructure 同时支撑路径导航和高动态特技
 - 在 AMD Radeon GPU 上通过 MotrixSim 完成端到端训练
+- 两套 PPO 特技均提交 checkpoint、确定性 rollout、训练配置、参考动作与 SHA-256，可离线评估并继续开发
 
 <p align="center">
   <img src="docs/AMDYES.png" alt="G1 follows the AMD YES waypoint path" width="100%">
@@ -77,9 +79,39 @@ forward_speed = nominal × alignment(1-|error|/turn_angle) × distance(dist/slow
 | `alive` | 10.0 | 保持站立不倒 |
 | `waypoint_proximity` | 0.0 | 默认关闭，消融实验备选 |
 
-### 1.3 空中特技组合
+### 1.3 PPO 高动态运动技能
 
-使用 PPO + MuJoCo 训练 G1 完成连续空中特技组合 (前空翻→前手翻→连续后空翻→站立恢复)，展示了同一套 UniLab infrastructure 对高动态动作技能的支撑能力。详细方法、评估指标和配置见 `docs/amd_hackathon_g1_acrobatic_combo.md`。
+两项技能都使用 UniLab 的 G1 motion-tracking 环境、MuJoCo 刚体仿真和 RSL-RL-compatible PPO pipeline。提交视频是策略在物理仿真中的确定性 rollout，不是参考轨迹的运动学播放；参考动作提供训练目标与 policy conditioning，实际关节控制由 policy 根据当前仿真状态闭环输出。
+
+#### 1.3.1 连续空中特技组合
+
+`G1FlipTracking` 策略依次完成前空翻、前手翻、连续后空翻和站立恢复。最终阶段使用 512 个并行环境、seed 2、`1e-5` learning rate 和 16 s episode horizon，并通过 ROCm 在 AMD Radeon GPU 上优化。
+
+| 确定性评估指标 | 结果 |
+|------|------:|
+| 完整 rollout | 726 / 726 frames（14.52 s） |
+| 多环境名义完成 | 16 / 16 |
+| Joint-position RMSE P95 | 0.5591 rad |
+| 躯干、骨盆或头部非期望触地 | 0 steps |
+| 最终双足接触率 | 100% |
+| 最终最小 upright score | 0.9952 |
+
+该策略是名义演示候选，不把它表述为强鲁棒控制器：随机初始化完成 32 / 64，周期性 1 N 推力测试完成 43 / 64。专项方法、复现命令和 provenance 见 [`amd_hackathon_g1_acrobatic_combo.md`](docs/amd_hackathon_g1_acrobatic_combo.md)。
+
+#### 1.3.2 靠墙后空翻
+
+`G1WallFlipTracking` 策略利用墙面接触完成起跳、主轴旋转、落地和直立恢复。fine-tuning 使用 1,024 个并行环境、500 个额外 PPO iterations、12,288,000 environment steps 和 seed 1，并以 UniLab 官方 `wallflip` PPO checkpoint 初始化。
+
+| 确定性评估指标 | 结果 |
+|------|------:|
+| Evaluation result | Pass（198 / 198 reference frames） |
+| 墙面接触 | 13 control steps，1.34–1.58 s |
+| 主轴累计旋转 | 5.8423 rad |
+| Pelvis apex / landing height | 1.1878 m / 0.7558 m |
+| Landing upright score | 0.9785 |
+| 最终双足触地 | Yes |
+
+该结果是确定性单 rollout，不代表 multi-seed robustness 或真实机器人验证。专项文档和完整评估口径见 [`amd_hackathon_g1_wall_flip_ppo.md`](docs/amd_hackathon_g1_wall_flip_ppo.md)。
 
 ---
 
@@ -178,6 +210,40 @@ Motrix 当前相机适配层使用 `cam_tracking`、`cam_distance`、`cam_elevat
 `cam_azimuth` 控制系统相机；不将 `training.play_camera_mode=topdown` 作为带路径 overlay
 的俯视渲染模式。因此比赛素材中保留 Motrix 的单一第三人称视角即可，无需重复录制第二视角。
 
+### 2.4 PPO 特技评估与视频复现
+
+两个 PPO artifact 已随仓库提交，不需要重新训练即可评估和渲染。连续空中特技组合：
+
+```bash
+mkdir -p outputs
+
+uv run scripts/motion/evaluate_g1_acrobatic_combo.py \
+  logs/rsl_rl_ppo/G1FlipTracking/RadeonG1Lab_2026-08-06_mujoco/final_ppo_policy.pt \
+  --steps 850 --num-envs 16 --require-completions 16 \
+  --maximum-termination-fraction 0.10 --maximum-joint-rmse-p95 0.60 \
+  --ee-body-pos-z-threshold 0.60 --anchor-pos-z-threshold 0.45 \
+  --anchor-ori-threshold 1.20 \
+  --json outputs/g1_acrobatic_combo_evaluation.json --strict
+
+uv run scripts/motion/render_g1_acrobatic_combo.py \
+  logs/rsl_rl_ppo/G1FlipTracking/RadeonG1Lab_2026-08-06_mujoco/final_ppo_policy.pt \
+  --steps 850 --video outputs/g1_acrobatic_combo.mp4 \
+  --json outputs/g1_acrobatic_combo_rollout.json \
+  --disable-reset-randomization --camera-distance 3.0
+```
+
+靠墙后空翻严格评估并重新渲染：
+
+```bash
+uv run scripts/motion/evaluate_g1_wall_flip_ppo.py \
+  logs/rsl_rl_ppo/G1WallFlipTracking/RadeonG1Lab_2026-07-26_mujoco/final_ppo_policy.pt \
+  --motion-file logs/rsl_rl_ppo/G1WallFlipTracking/RadeonG1Lab_2026-07-26_mujoco/reference_motion.npz \
+  --steps 250 --json outputs/g1_wall_flip_evaluation.json \
+  --video outputs/g1_wall_flip_ppo.mp4 --strict
+```
+
+artifact 中的 `SHA256SUMS` 可用于验证 checkpoint、视频、参考动作和运行记录未被修改。
+
 ---
 
 ## 3. AMD Radeon GPU 训练性能
@@ -261,6 +327,21 @@ Motrix 当前相机适配层使用 `cam_tracking`、`cam_distance`、`cam_elevat
 
 > GPU 利用率从 84% → 97% 说明 MotrixSim 的物理计算确实在 GPU 上执行，额外吃掉约 13% 的 GPU 时间。VRAM 没有增加是因为 Motrix 将 4096 环境的物理状态放在系统内存（GTT）而非显存中。吞吐量略降 (−3.8%) 是因为 GPU 同时服务物理和训练，learner 更新时需要等待物理计算完成。
 
+### 3.5 PPO 特技的 AMD/ROCm 证据
+
+连续特技组合的最终训练阶段明确记录为 PyTorch + ROCm 在 AMD Radeon GPU 上运行，配置为 512 个并行环境、seed 2 和 `1e-5` learning rate。靠墙后空翻的提交 artifact 进一步保存了完整 `run_config.json` 与 `run_summary.json`：
+
+| 指标 | 靠墙后空翻 PPO |
+|------|------:|
+| 并行环境数 | 1,024 |
+| Fine-tuning iterations | 500 |
+| Environment steps | 12,288,000 |
+| Training wall time | 312.59 s |
+| Final / best mean reward | 73.3958 / 73.9008 |
+| PyTorch device | `cuda`（ROCm build 的设备字符串） |
+
+该记录把训练配置、耗时、checkpoint、评估结果和视频关联在同一 artifact 目录中；比赛报告只将其作为仿真与 AMD/ROCm 训练证据，不外推为真实机器人部署结果。
+
 ---
 
 ## 4. Demo 展示
@@ -275,12 +356,13 @@ Motrix 当前相机适配层使用 `cam_tracking`、`cam_distance`、`cam_elevat
 [0:00-1:00]  PPT 封面 → 团队介绍 → 一句话项目定位
 [1:00-2:30]  技术架构图 + heading P-control 动画 → 解释为什么这好玩
 [2:30-4:00]  复现演示: 终端输入 clone → uv sync → train 命令 → 训练中 TensorBoard 截图
-[4:00-6:00]  训练成果播放:
+[4:00-6:20]  训练成果播放:
               4:00-4:30  Topdown 视角 — AMD YES 路径 overlay + 机器人行走轨迹
               4:30-5:15  Default 跟随视角 — 步态、转弯、身体控制细节
-              5:15-5:45  空翻组合 — 高动态特技展示
-              5:45-6:00  失败案例 — 机器人摔倒/打转 (展示任务难度)
-[6:00-7:00]  AMD GPU 性能指标 → 吞吐量对比表 → 总结与展望
+              5:15-5:50  连续空中特技组合 — 前空翻、前手翻、连续后空翻、恢复
+              5:50-6:10  靠墙后空翻 — 墙面接触、旋转和双足落地
+              6:10-6:20  失败案例与鲁棒性边界
+[6:20-7:20]  AMD GPU 性能指标 → 吞吐量对比表 → 总结与展望
 ```
 
 ### 4.3 现有视频素材
@@ -290,7 +372,8 @@ Motrix 当前相机适配层使用 `cam_tracking`、`cam_distance`、`cam_elevat
 | Path Follow topdown | "AMD YES!" 金色路径 + 橙红轨迹 overlay | `logs/flash_sac/G1PathFollow/<run>/play_video_topdown.mp4` |
 | Path Follow default | 第三人称跟随 G1 行走步态 | `logs/flash_sac/G1PathFollow/<run>/play_video_default.mp4` |
 | Path Follow Motrix | Motrix backend 训练的机器人行走 | `logs/flash_sac/G1PathFollow/<motrix_run>/play_video*.mp4` |
-| 空翻组合 | 前空翻→前手翻→后空翻连续动作 | `logs/rsl_rl_ppo/G1FlipTracking/.../play_video.mp4` |
+| 连续空中特技组合 | 前空翻→前手翻→连续后空翻→站立恢复 | `logs/rsl_rl_ppo/G1FlipTracking/RadeonG1Lab_2026-08-06_mujoco/play_video.mp4` |
+| 靠墙后空翻 | 墙面接触→后空翻→双足落地 | `logs/rsl_rl_ppo/G1WallFlipTracking/RadeonG1Lab_2026-07-26_mujoco/play_video.mp4` |
 
 ---
 
@@ -319,6 +402,8 @@ Motrix 当前相机适配层使用 `cam_tracking`、`cam_distance`、`cam_elevat
 - **Topdown 路径 overlay**：`src/unilab/base/backend/mujoco/playback.py` + `src/unilab/visualization/render_many.py`
 - **测试**：8 项 path follow 逻辑测试 + 4 项 config compose 测试
 - **Sim2Sim 契约**：`path_positions`/`trail_positions_list` 通过 `SimBackend` 抽象接口传递，跨后端统一
+- **连续空中特技 artifact**：checkpoint、视频、reference motion、resolved config 与 SHA-256 完整提交
+- **靠墙后空翻 artifact**：新增独立训练/评估脚本、严格成功门限、evaluation JSON、run summary、视频与 SHA-256
 
 ---
 
@@ -343,14 +428,24 @@ src/unilab/base/backend/mujoco/playback.py   # topdown 相机 + path overlay
 src/unilab/visualization/render_many.py       # waypoint/trail 渲染
 
 scripts/train_offpolicy.py                    # FlashSAC 训练/回放入口
-scripts/motion/train_g1_acrobatic_combo.sh    # 空翻训练入口
+scripts/motion/
+├── train_g1_acrobatic_combo.sh               # 连续空中特技组合训练
+├── evaluate_g1_acrobatic_combo.py            # 连续组合严格评估
+├── render_g1_acrobatic_combo.py              # 连续组合确定性视频
+├── train_g1_wall_flip_ppo.sh                  # 靠墙后空翻 fine-tuning
+└── evaluate_g1_wall_flip_ppo.py               # 靠墙后空翻评估与视频
+
+logs/rsl_rl_ppo/
+├── G1FlipTracking/RadeonG1Lab_2026-08-06_mujoco/
+└── G1WallFlipTracking/RadeonG1Lab_2026-07-26_mujoco/
 
 tests/envs/locomotion/g1/test_path_follow.py  # 8 项 path follow 测试
 tests/scripts/test_train_scripts.py           # 4 项 config compose 测试
 
 docs/
 ├── amd_hackathon_track3_project_zh.md        # 本文 (综合项目文档)
-└── amd_hackathon_g1_acrobatic_combo.md       # 空翻组合专项说明
+├── amd_hackathon_g1_acrobatic_combo.md       # 连续空中特技组合专项说明
+└── amd_hackathon_g1_wall_flip_ppo.md          # 靠墙后空翻专项说明
 ```
 
 ### B. 训练命令速查
@@ -378,14 +473,28 @@ uv run eval --algo flashsac --task g1_path_follow --sim motrix \
   --load-run "<motrix_run>" --render-mode record \
   training.play_env_num=1 training.cam_tracking=true training.cam_distance=4.0 \
   training.cam_elevation=-10.0 training.play_steps=12000
+
+# 评估连续空中特技组合
+uv run scripts/motion/evaluate_g1_acrobatic_combo.py \
+  logs/rsl_rl_ppo/G1FlipTracking/RadeonG1Lab_2026-08-06_mujoco/final_ppo_policy.pt \
+  --steps 850 --num-envs 16 --require-completions 16 \
+  --maximum-termination-fraction 0.10 --maximum-joint-rmse-p95 0.60 \
+  --ee-body-pos-z-threshold 0.60 --anchor-pos-z-threshold 0.45 \
+  --anchor-ori-threshold 1.20 --json outputs/g1_acrobatic_combo_evaluation.json --strict
+
+# 评估靠墙后空翻
+uv run scripts/motion/evaluate_g1_wall_flip_ppo.py \
+  logs/rsl_rl_ppo/G1WallFlipTracking/RadeonG1Lab_2026-07-26_mujoco/final_ppo_policy.pt \
+  --motion-file logs/rsl_rl_ppo/G1WallFlipTracking/RadeonG1Lab_2026-07-26_mujoco/reference_motion.npz \
+  --steps 250 --json outputs/g1_wall_flip_evaluation.json --strict
 ```
 
 ### C. 按比赛评分的证据映射
 
 | 评分项 (满分) | 我们的回答 | 证据 |
 |------|------|------|
-| 能力表现 (30) | G1 稳定完成 83.6m AMD YES 路径 | MuJoCo best reward 3345, Motrix best reward 3405, 视频 |
-| AMD Radeon (20) | MotrixSim 在 AMD GPU 上完成训练 | run_config.json (GPU: AMD Radeon Graphics 48GB), run_summary.json |
-| 创新原创性 (20) | AMD YES 路径任务 + heading P-control + 双后端 owner | path_follow.py 原创设计, sim2sim contract |
-| 真实应用价值 (20) | 路径巡检/配送, 噪声鲁棒性 | curriculum + noise_config + domain_rand |
-| 上游开源贡献 (10) | 完整可复现代码/配置/测试 | track3 分支, 12 项测试, config compose 验证 |
+| 能力表现 (30) | G1 完成 AMD YES 路径、连续空中特技组合和靠墙后空翻 | 双后端 Path Follow 视频；combo 726/726 frames；wall flip strict evaluation pass |
+| AMD Radeon (20) | FlashSAC 双后端与 PPO 特技均提供 AMD/ROCm 训练记录 | Path Follow ROCm telemetry；wall flip `run_config.json` / `run_summary.json`；combo resolved config |
+| 创新原创性 (20) | AMD YES waypoint 任务 + heading P-control + 双后端 owner，并组合展示高动态技能 | `path_follow.py`、Sim2Sim contract、两类 PPO policy rollout |
+| 真实应用价值 (20) | 路径巡检/配送与全身动态控制能力；明确标注仿真边界 | Path Follow 噪声/随机化配置；特技落地、接触与 upright 指标；未声称实机验证 |
+| 上游开源贡献 (10) | 训练、评估、渲染、配置、checkpoint、视频和校验文件可继续开发 | `track3` 分支；专项文档；两个 PPO artifact 的 `SHA256SUMS` |
