@@ -26,6 +26,14 @@ UniLab 的全部文档源码统一在 [`docs/sphinx/`](sphinx/) 下,通过 Sphin
 | API Reference(autodoc,英文) | [`docs/sphinx/source/api_reference/`](sphinx/source/api_reference/) |
 | 术语表 | [`docs/sphinx/source/glossary.md`](sphinx/source/glossary.md) |
 
+## AMD Hackathon Track 3 项目文档
+
+| 内容 | 路径 |
+|---|---|
+| 项目、运行与最终报告总纲 | [`amd_hackathon_track3_project_zh.md`](amd_hackathon_track3_project_zh.md) |
+| AMD Radeon/ROCm 证据采集 | [`amd_hackathon_amd_evidence_runbook.md`](amd_hackathon_amd_evidence_runbook.md) |
+| 队友 G1 空翻组合原始说明 | [`amd_hackathon_g1_acrobatic_combo.md`](amd_hackathon_g1_acrobatic_combo.md) |
+
 ## 本地构建
 
 ```bash
