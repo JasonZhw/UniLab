@@ -1,0 +1,22 @@
+{
+  "status": "completed",
+  "completed_iterations": 20000,
+  "total_env_steps": 82124800,
+  "final_mean_reward": 2941.2529280792237,
+  "best_mean_reward": 3404.709805088043,
+  "mean_episode_length": 4923.42,
+  "last_checkpoint": "/workspace/UniLab/logs/flash_sac/G1PathFollow/2026-08-05_23-02-24_motrix/model_20000.pt",
+  "trace_path": null,
+  "training_wall_time_sec": 2608.9129486083984,
+  "algo": "flashsac",
+  "task": "G1PathFollow",
+  "sim_backend": "motrix",
+  "log_dir": "/workspace/UniLab/logs/flash_sac/G1PathFollow/2026-08-05_23-02-24_motrix",
+  "start_time_utc": "2026-08-05T23:02:24.375849+00:00",
+  "end_time_utc": "2026-08-05T23:46:05.973444+00:00",
+  "wall_time_sec": 2621.597591335885,
+  "wandb_run_url": null,
+  "configured_seed": 1,
+  "configured_seed_source": "algo.seed",
+  "effective_seed": 1
+}

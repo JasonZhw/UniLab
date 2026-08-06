@@ -1,0 +1,23 @@
+{
+  "status": "completed",
+  "completed_iterations": 20000,
+  "total_env_steps": 82124800,
+  "final_mean_reward": 3224.3087305358886,
+  "best_mean_reward": 3345.1907347854612,
+  "mean_episode_length": 6700.93,
+  "last_checkpoint": "/workspace/UniLab/logs/flash_sac/G1PathFollow/2026-08-01_21-42-39_mujoco/model_20000.pt",
+  "trace_path": null,
+  "training_wall_time_sec": 2509.6343879699707,
+  "play_video_path": "/workspace/UniLab/logs/flash_sac/G1PathFollow/2026-08-01_21-42-39_mujoco/play_video.mp4",
+  "algo": "flashsac",
+  "task": "G1PathFollow",
+  "sim_backend": "mujoco",
+  "log_dir": "/workspace/UniLab/logs/flash_sac/G1PathFollow/2026-08-01_21-42-39_mujoco",
+  "start_time_utc": "2026-08-01T21:42:39.407081+00:00",
+  "end_time_utc": "2026-08-01T22:24:55.522156+00:00",
+  "wall_time_sec": 2536.1150380079634,
+  "wandb_run_url": null,
+  "configured_seed": 1,
+  "configured_seed_source": "algo.seed",
+  "effective_seed": 1
+}
