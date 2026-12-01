@@ -1,0 +1,195 @@
+{
+  "schema_version": "0.1",
+  "id": "H01",
+  "category": "in_hand",
+  "name": "手内方块重定向",
+  "status": "smoke_executed",
+  "intent": "棱面接触与指间协调",
+  "source": {
+    "project": "Gymnasium Robotics Manipulate Block",
+    "kind": "original",
+    "relationship": "原任务候选",
+    "url": "https://robotics.farama.org/envs/shadow_dexterous_hand/manipulate_block/",
+    "revision": "1584a17727f521b2a0225d46048d62bf8efe10f4",
+    "scoring_code_path": "gymnasium_robotics/envs/shadow_dexterous_hand/manipulate.py",
+    "repository": "https://github.com/Farama-Foundation/Gymnasium-Robotics",
+    "scoring_code_sha256": "77b3ca492f6240af53cab80124b55384f841eb2da8a291f44d21d1af828c581d"
+  },
+  "original_success": {
+    "description": "RotateXYZ原变体忽略目标位置，旋转角误差<0.1rad；仍按原环境设置与采样，不追加掌面禁用",
+    "environment_id": "HandManipulateBlockRotateXYZ-v1",
+    "episode_scoring_note": "工程使用终帧原成功判据，并另存过程是否曾成功；不自动复刻任何论文的多episode聚合规则"
+  },
+  "adaptation_protocol": null,
+  "assets": {
+    "provider": "gymnasium-robotics==1.4.1 package envs/assets",
+    "availability": "Shadow Hand Manipulate Block source MJCF and asset license pinned; block primitive parameters checked in the adapted UniLab diagnostic",
+    "license_status": "retain bundled asset-specific license files; not blanket MIT attribution",
+    "manifest": "asset_manifests/H01-shadow-block-mjcf.json"
+  },
+  "embodiment": {
+    "original": "Shadow Dexterous Hand",
+    "target": null,
+    "bimanual": null
+  },
+  "difficulty": {
+    "label": null,
+    "validated": false,
+    "dimensions": [
+      "grasp_tolerance",
+      "load_and_com",
+      "torque",
+      "contact_switching",
+      "bimanual_coordination"
+    ],
+    "proposed_band": "intermediate",
+    "proposal_note": "设计阶段假设，仅用于覆盖选择；不是实测排序，也不声称同类中严格递增",
+    "rationale": "棱面物体手内重定向",
+    "dimension_notes": {
+      "grasp_tolerance": "手内多指接触",
+      "load_and_com": "手部持续承担物体",
+      "torque": "改变三维朝向",
+      "contact_switching": "接触点随指间操作切换",
+      "bimanual_coordination": "单手"
+    }
+  },
+  "execution": {
+    "entrypoint": "python -m dexbench run --profile profiles/H01-source.json --output runs/<new-run>",
+    "backend": "MuJoCo via Gymnasium Robotics",
+    "controller": "zero/random/replay smoke only; no success baseline"
+  },
+  "smoke_evidence": {
+    "receipt": "docs/evidence/H01-runtime-receipt.json",
+    "runs": [
+      "H01_zero_seed0",
+      "H01_random_seed0",
+      "H01_random_seed1"
+    ],
+    "execution_completed": true,
+    "task_outcomes": "all failure under untrained zero/random controls",
+    "proves_success_baseline": false
+  },
+  "baseline_evidence": null,
+  "related_experiment_ids": [],
+  "unilab": {
+    "integrated": false,
+    "revision": null,
+    "evidence": null
+  },
+  "next_step": "将方块放入 Wuji 掌中并固定可复现的接触初态；迁入 RotateXYZ 目标采样、三维旋转误差信号与手内重定向策略",
+  "robot_mapping": {
+    "receipt": "docs/evidence/H01-runtime-receipt.json",
+    "mapping_field": "backend.joint_mapping",
+    "action_space_field": "backend.action_shape",
+    "note": "source embodiment mapping, not target-hand retargeting"
+  },
+  "scene_evidence": {
+    "load": "docs/evidence/H01-runtime-receipt.json",
+    "reset": "docs/evidence/test-suite.log; test_all_source_environments_reset_repeatably"
+  },
+  "contact_structure": "multi-finger-block",
+  "benchmark": {
+    "protocol_version": "0.1-draft",
+    "status": "draft",
+    "scope": "source_terminal_predicate_draft",
+    "provenance": {
+      "source_project": "Gymnasium Robotics Manipulate Block",
+      "source_url": "https://robotics.farama.org/envs/shadow_dexterous_hand/manipulate_block/",
+      "source_revision": "1584a17727f521b2a0225d46048d62bf8efe10f4",
+      "scoring_code_path": "gymnasium_robotics/envs/shadow_dexterous_hand/manipulate.py",
+      "criterion_origin": "source",
+      "episode_protocol": "自拟草案：使用记录的终帧判定；保持/动作顺序仅按本配置；不复刻原框架的完整时序累计得分。timeout_s 和采样间隔为本地测试预算，不是原 benchmark 官方时限",
+      "source_score_reference": {
+        "description": "RotateXYZ原变体忽略目标位置，旋转角误差<0.1rad；仍按原环境设置与采样，不追加掌面禁用",
+        "environment_id": "HandManipulateBlockRotateXYZ-v1",
+        "episode_scoring_note": "工程使用终帧原成功判据，并另存过程是否曾成功；不自动复刻任何论文的多episode聚合规则"
+      },
+      "source_score_ported": false
+    },
+    "scene": {
+      "objects": [
+        "block",
+        "orientation_goal"
+      ],
+      "asset_manifest": "asset_manifests/H01-shadow-block-mjcf.json",
+      "robot_reference": "Shadow Dexterous Hand",
+      "target_robot": null,
+      "initial_state": {
+        "mode": "source_reset",
+        "description": "沿用原手内环境 reset：物体位于手中，使用原目标姿态采样和初态扰动；seed 固定为 0 便于本地排查",
+        "layout_ref": null,
+        "seed": 0,
+        "randomization_enabled": false,
+        "transforms": null
+      },
+      "asset_parameters": "质量、惯量、摩擦、碰撞形状来自固定资产版本；尚未核对的数值不补猜测值"
+    },
+    "episode": {
+      "timeout_s": 60.0,
+      "max_sample_gap_s": 0.1,
+      "source_step_limit": null,
+      "source_step_unit": null
+    },
+    "initial": null,
+    "signals": {
+      "rotation_error_rad": {
+        "type": "number",
+        "unit": "rad",
+        "definition": "按源 _goal_distance 得到实际与目标旋转角误差；使用源 RotateXYZ/Rotate 变体的轴约定，不追加位置目标",
+        "origin": "source"
+      }
+    },
+    "success": {
+      "mode": "final",
+      "rule": {
+        "signal": "rotation_error_rad",
+        "op": "lt",
+        "value": 0.1
+      }
+    },
+    "failures": [],
+    "stages": [
+      {
+        "name": "terminal_condition",
+        "rule": {
+          "signal": "rotation_error_rad",
+          "op": "lt",
+          "value": 0.1
+        }
+      }
+    ],
+    "metrics": [
+      {
+        "name": "rotation_error_rad_final",
+        "signal": "rotation_error_rad",
+        "reduce": "final"
+      }
+    ],
+    "physics_observation_requests": {
+      "contact_force_n": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "penetration_m": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "slip_m_s": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "step_time_s": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "note": "这些是采集接口需求，不是已采集数值；吞吐测评另设预热、同步和渲染开关"
+    },
+    "readiness": {
+      "live_adapter_verified": false,
+      "geometry_binding": "pending",
+      "scene_launch_ready": false,
+      "threshold_calibration": "source predicate parameters retained; adapter parity pending"
+    },
+    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败"
+  }
+}

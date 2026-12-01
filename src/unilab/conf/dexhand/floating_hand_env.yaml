@@ -1,0 +1,80 @@
+# Arm-free floating dexterous hand ManagerBasedRlEnv template for unilab.tasks.dexhand.
+scope: floating_hand_benchmark
+backend: mujoco
+num_envs: 2
+env:
+  _target_: unilab.envs.ManagerBasedRLEnvCfg
+  scene:
+    _target_: unilab.base.scene.SceneCfg
+    model_file: ""
+    entities:
+      robot:
+        _target_: unilab.base.entity.EntityCfg
+        root_body_name: right_wrist_base
+        joint_names: []
+        actuator_names: []
+        body_names: []
+      objects:
+        _target_: unilab.base.entity.EntityCfg
+        root_body_name: object
+        body_names: [object]
+        actuator_names: []
+  sim_dt: 0.004
+  ctrl_dt: 0.004
+  max_episode_seconds: 10.0
+  seed: 0
+  auto_reset: false
+  observations:
+    policy:
+      _target_: unilab.managers.ObservationGroupCfg
+      terms:
+        joint_position:
+          _target_: unilab.managers.ObservationTermCfg
+          func:
+            _target_: hydra.utils.get_method
+            path: unilab.envs.mdp.joint_pos_rel
+        joint_velocity:
+          _target_: unilab.managers.ObservationTermCfg
+          func:
+            _target_: hydra.utils.get_method
+            path: unilab.envs.mdp.joint_vel_rel
+        object_state:
+          _target_: unilab.managers.ObservationTermCfg
+          func:
+            _target_: hydra.utils.get_class
+            path: unilab.tasks.dexhand.mdp_terms.DexObjectState
+          params:
+            entity_name: objects
+            body_names: [object]
+  events:
+    restore_scene:
+      _target_: unilab.managers.EventTermCfg
+      func:
+        _target_: hydra.utils.get_method
+        path: unilab.envs.mdp.reset_scene_to_default
+      mode: reset
+  actions:
+    joint_position:
+      _target_: unilab.envs.mdp.JointPositionActionCfg
+      entity_name: robot
+      actuator_names: [".*"]
+      scale: 1.0
+      use_default_offset: true
+  rewards: {}
+  terminations:
+    timeout:
+      _target_: unilab.managers.TerminationTermCfg
+      func:
+        _target_: hydra.utils.get_method
+        path: unilab.envs.mdp.time_out
+      time_out: true
+  metrics:
+    object_height_m:
+      _target_: unilab.managers.MetricsTermCfg
+      func:
+        _target_: hydra.utils.get_class
+        path: unilab.tasks.dexhand.mdp_terms.DexMeanHeight
+      params:
+        entity_name: objects
+        body_names: [object]
+      reduce: last

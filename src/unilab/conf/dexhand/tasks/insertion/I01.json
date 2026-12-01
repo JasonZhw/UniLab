@@ -1,0 +1,402 @@
+{
+  "schema_version": "0.1",
+  "id": "I01",
+  "category": "insertion",
+  "name": "插管",
+  "status": "source_reviewed",
+  "intent": "轴向与横向对准",
+  "source": {
+    "project": "RoboDojo Insert Tubes",
+    "kind": "original",
+    "relationship": "原任务候选",
+    "url": "https://robodojo-benchmark.com/doc/sim-tasks/insert-tubes/",
+    "revision": "f57e1633ffed59761bc8e568cfe7530c4b33381c",
+    "scoring_code_path": "task/RoboDojo/tasks/insert_tubes.py",
+    "repository": "https://github.com/RoboDojo-Benchmark/RoboDojo",
+    "scoring_code_sha256": "9a68795ddbd0b816ffd7627e673390ecd83594c0e9d374d4e3abf3435ad439e1"
+  },
+  "original_success": {
+    "description": "三根管分别满足包围盒高度差>0.045m、is_A_in_B、轴线朝上30度以内且机器人回位；分段20/40/100另检查夹爪打开",
+    "supporting_code": [
+      "env/reward_manager/reward_manager.py",
+      "env/reward_manager/func_parser.py"
+    ],
+    "review_scope": "task-level conditions and key geometric helper semantics; not a simulator validation"
+  },
+  "adaptation_protocol": null,
+  "assets": {
+    "manifest": "asset_manifests/I01-robodojo.json",
+    "availability": "4/4 pinned object files verified locally; converted convex scene and Wuji diagnostic load in UniLab, source physics equivalence unverified"
+  },
+  "embodiment": {
+    "original": "dual ARX X5 with grippers (env_cfg/arx_x5.yml -> robot/dual_x5.yml)",
+    "target": null,
+    "bimanual": null
+  },
+  "difficulty": {
+    "label": null,
+    "validated": false,
+    "dimensions": [
+      "grasp_tolerance",
+      "load_and_com",
+      "torque",
+      "contact_switching",
+      "bimanual_coordination"
+    ],
+    "qualitative_rationale": "细长物体对准、侧壁接触、插入后撤手",
+    "proposed_band": "intermediate",
+    "proposal_note": "设计阶段假设，仅用于覆盖选择；不是实测排序，也不声称同类中严格递增",
+    "rationale": "细长管对准并放入管架",
+    "dimension_notes": {
+      "grasp_tolerance": "轴向/横向间隙",
+      "load_and_com": "抓持与架子支撑切换",
+      "torque": "避免倾斜卡住",
+      "contact_switching": "插入和释放",
+      "bimanual_coordination": "原双臂平台，三管流程"
+    }
+  },
+  "execution": {
+    "entrypoint": null,
+    "backend": null,
+    "controller": null
+  },
+  "smoke_evidence": null,
+  "baseline_evidence": null,
+  "related_experiment_ids": [],
+  "unilab": {
+    "integrated": false,
+    "revision": null,
+    "evidence": null
+  },
+  "next_step": "基于已跑通的 Wuji 场景诊断实现插管控制器，核对源几何判据与回位坐标系，再接入运行时接触力与多初态测试",
+  "robot_mapping": null,
+  "scene_evidence": null,
+  "contact_structure": "hand-tube -> tube-rack",
+  "benchmark": {
+    "protocol_version": "0.1-draft",
+    "status": "draft",
+    "scope": "source_terminal_predicate_draft",
+    "provenance": {
+      "source_project": "RoboDojo Insert Tubes",
+      "source_url": "https://robodojo-benchmark.com/doc/sim-tasks/insert-tubes/",
+      "source_revision": "f57e1633ffed59761bc8e568cfe7530c4b33381c",
+      "scoring_code_path": "task/RoboDojo/tasks/insert_tubes.py",
+      "criterion_origin": "source",
+      "episode_protocol": "自拟草案：使用记录的终帧判定；保持/动作顺序仅按本配置；不复刻原框架的完整时序累计得分。timeout_s 和采样间隔为本地测试预算，不是原 benchmark 官方时限",
+      "source_score_reference": {
+        "description": "三根管分别满足包围盒高度差>0.045m、is_A_in_B、轴线朝上30度以内且机器人回位；分段20/40/100另检查夹爪打开",
+        "supporting_code": [
+          "env/reward_manager/reward_manager.py",
+          "env/reward_manager/func_parser.py"
+        ],
+        "review_scope": "task-level conditions and key geometric helper semantics; not a simulator validation"
+      },
+      "source_score_ported": false
+    },
+    "scene": {
+      "objects": [
+        "tube0",
+        "tube1",
+        "tube2",
+        "slot"
+      ],
+      "asset_manifest": "asset_manifests/I01-robodojo.json",
+      "robot_reference": "dual ARX X5 with grippers (env_cfg/arx_x5.yml -> robot/dual_x5.yml)",
+      "target_robot": null,
+      "initial_state": {
+        "mode": "source_reset",
+        "description": "沿用固定版本原任务 reset/layout 与物体尺度，保存实际初态；目标手型和随机范围另行标定",
+        "layout_ref": "docs/evidence/robodojo-layouts/insert_tubes_0.json",
+        "seed": 0,
+        "randomization_enabled": false,
+        "transforms": null
+      },
+      "asset_parameters": "质量、惯量、摩擦、碰撞形状来自固定资产版本；尚未核对的数值不补猜测值"
+    },
+    "episode": {
+      "timeout_s": 60.0,
+      "max_sample_gap_s": 0.1,
+      "source_step_limit": 500,
+      "source_step_unit": "source task step_lim, not seconds"
+    },
+    "initial": null,
+    "signals": {
+      "tube0_depth_m": {
+        "type": "number",
+        "unit": "m",
+        "definition": "slot 世界包围盒 z_max 减 tube0 包围盒 z_min；源深度代理，不是真实孔内插入深度",
+        "origin": "source"
+      },
+      "tube0_inside": {
+        "type": "boolean",
+        "unit": "bool",
+        "definition": "源 is_A_in_B(tube0,slot) 几何算法结果；需原 bbox/投影算法适配，不可用物体中心距离代替",
+        "origin": "source"
+      },
+      "tube0_upright_deg": {
+        "type": "number",
+        "unit": "deg",
+        "definition": "tube0 局部 [0,1,0] 经姿态变换后与世界 +Z 的夹角",
+        "origin": "source"
+      },
+      "tube1_depth_m": {
+        "type": "number",
+        "unit": "m",
+        "definition": "slot 世界包围盒 z_max 减 tube1 包围盒 z_min；源深度代理，不是真实孔内插入深度",
+        "origin": "source"
+      },
+      "tube1_inside": {
+        "type": "boolean",
+        "unit": "bool",
+        "definition": "源 is_A_in_B(tube1,slot) 几何算法结果；需原 bbox/投影算法适配，不可用物体中心距离代替",
+        "origin": "source"
+      },
+      "tube1_upright_deg": {
+        "type": "number",
+        "unit": "deg",
+        "definition": "tube1 局部 [0,1,0] 经姿态变换后与世界 +Z 的夹角",
+        "origin": "source"
+      },
+      "tube2_depth_m": {
+        "type": "number",
+        "unit": "m",
+        "definition": "slot 世界包围盒 z_max 减 tube2 包围盒 z_min；源深度代理，不是真实孔内插入深度",
+        "origin": "source"
+      },
+      "tube2_inside": {
+        "type": "boolean",
+        "unit": "bool",
+        "definition": "源 is_A_in_B(tube2,slot) 几何算法结果；需原 bbox/投影算法适配，不可用物体中心距离代替",
+        "origin": "source"
+      },
+      "tube2_upright_deg": {
+        "type": "number",
+        "unit": "deg",
+        "definition": "tube2 局部 [0,1,0] 经姿态变换后与世界 +Z 的夹角",
+        "origin": "source"
+      },
+      "robots_home": {
+        "type": "boolean",
+        "unit": "bool",
+        "definition": "原 all_robot_back_to_origin：每个 type=target 机械臂末端相对 reset 各位置分量绝对差<=0.15m、四元数角距离<=20deg；不是欧氏位置距离或关节误差",
+        "origin": "source"
+      }
+    },
+    "success": {
+      "mode": "final",
+      "rule": {
+        "all": [
+          {
+            "all": [
+              {
+                "signal": "tube0_depth_m",
+                "op": "gt",
+                "value": 0.045
+              },
+              {
+                "signal": "tube0_inside",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "signal": "tube0_upright_deg",
+                "op": "lt",
+                "value": 30
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "signal": "tube1_depth_m",
+                "op": "gt",
+                "value": 0.045
+              },
+              {
+                "signal": "tube1_inside",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "signal": "tube1_upright_deg",
+                "op": "lt",
+                "value": 30
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "signal": "tube2_depth_m",
+                "op": "gt",
+                "value": 0.045
+              },
+              {
+                "signal": "tube2_inside",
+                "op": "eq",
+                "value": true
+              },
+              {
+                "signal": "tube2_upright_deg",
+                "op": "lt",
+                "value": 30
+              }
+            ]
+          },
+          {
+            "signal": "robots_home",
+            "op": "eq",
+            "value": true
+          }
+        ]
+      }
+    },
+    "failures": [],
+    "stages": [
+      {
+        "name": "tube0_placed",
+        "rule": {
+          "all": [
+            {
+              "signal": "tube0_depth_m",
+              "op": "gt",
+              "value": 0.045
+            },
+            {
+              "signal": "tube0_inside",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "signal": "tube0_upright_deg",
+              "op": "lt",
+              "value": 30
+            }
+          ]
+        }
+      },
+      {
+        "name": "tube1_placed",
+        "rule": {
+          "all": [
+            {
+              "signal": "tube1_depth_m",
+              "op": "gt",
+              "value": 0.045
+            },
+            {
+              "signal": "tube1_inside",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "signal": "tube1_upright_deg",
+              "op": "lt",
+              "value": 30
+            }
+          ]
+        }
+      },
+      {
+        "name": "tube2_placed",
+        "rule": {
+          "all": [
+            {
+              "signal": "tube2_depth_m",
+              "op": "gt",
+              "value": 0.045
+            },
+            {
+              "signal": "tube2_inside",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "signal": "tube2_upright_deg",
+              "op": "lt",
+              "value": 30
+            }
+          ]
+        }
+      }
+    ],
+    "metrics": [
+      {
+        "name": "tube0_depth_m_final",
+        "signal": "tube0_depth_m",
+        "reduce": "final"
+      },
+      {
+        "name": "tube0_upright_deg_final",
+        "signal": "tube0_upright_deg",
+        "reduce": "final"
+      },
+      {
+        "name": "tube1_depth_m_final",
+        "signal": "tube1_depth_m",
+        "reduce": "final"
+      },
+      {
+        "name": "tube1_upright_deg_final",
+        "signal": "tube1_upright_deg",
+        "reduce": "final"
+      },
+      {
+        "name": "tube2_depth_m_final",
+        "signal": "tube2_depth_m",
+        "reduce": "final"
+      },
+      {
+        "name": "tube2_upright_deg_final",
+        "signal": "tube2_upright_deg",
+        "reduce": "final"
+      },
+      {
+        "name": "tube0_inside_final",
+        "signal": "tube0_inside",
+        "reduce": "final"
+      },
+      {
+        "name": "tube1_inside_final",
+        "signal": "tube1_inside",
+        "reduce": "final"
+      },
+      {
+        "name": "tube2_inside_final",
+        "signal": "tube2_inside",
+        "reduce": "final"
+      },
+      {
+        "name": "robots_home_final",
+        "signal": "robots_home",
+        "reduce": "final"
+      }
+    ],
+    "physics_observation_requests": {
+      "contact_force_n": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "penetration_m": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "slip_m_s": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "step_time_s": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "note": "这些是采集接口需求，不是已采集数值；吞吐测评另设预热、同步和渲染开关"
+    },
+    "readiness": {
+      "live_adapter_verified": false,
+      "geometry_binding": "pending",
+      "scene_launch_ready": false,
+      "threshold_calibration": "source predicate parameters retained; adapter parity pending"
+    },
+    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败"
+  }
+}

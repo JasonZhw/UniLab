@@ -1,0 +1,315 @@
+<mujoco model="I01_object_scene_only">
+  <compiler angle="radian" />
+  <option timestep="0.004" gravity="0 0 -9.81" />
+  <asset>
+    <mesh name="test_tube_slot_0" file="test_tube_slot_0.stl" />
+    <mesh name="test_tube_slot_1" file="test_tube_slot_1.stl" />
+    <mesh name="test_tube_slot_2" file="test_tube_slot_2.stl" />
+    <mesh name="test_tube_slot_3" file="test_tube_slot_3.stl" />
+    <mesh name="test_tube_slot_4" file="test_tube_slot_4.stl" />
+    <mesh name="test_tube_slot_5" file="test_tube_slot_5.stl" />
+    <mesh name="test_tube_slot_6" file="test_tube_slot_6.stl" />
+    <mesh name="test_tube_slot_7" file="test_tube_slot_7.stl" />
+    <mesh name="test_tube_slot_8" file="test_tube_slot_8.stl" />
+    <mesh name="test_tube_slot_9" file="test_tube_slot_9.stl" />
+    <mesh name="test_tube_slot_10" file="test_tube_slot_10.stl" />
+    <mesh name="test_tube_slot_11" file="test_tube_slot_11.stl" />
+    <mesh name="test_tube_slot_12" file="test_tube_slot_12.stl" />
+    <mesh name="test_tube_slot_13" file="test_tube_slot_13.stl" />
+    <mesh name="test_tube_slot_14" file="test_tube_slot_14.stl" />
+    <mesh name="test_tube_slot_15" file="test_tube_slot_15.stl" />
+    <mesh name="test_tube_slot_16" file="test_tube_slot_16.stl" />
+    <mesh name="test_tube_slot_17" file="test_tube_slot_17.stl" />
+    <mesh name="test_tube_slot_18" file="test_tube_slot_18.stl" />
+    <mesh name="test_tube_slot_19" file="test_tube_slot_19.stl" />
+    <mesh name="test_tube_slot_20" file="test_tube_slot_20.stl" />
+    <mesh name="test_tube_slot_21" file="test_tube_slot_21.stl" />
+    <mesh name="test_tube_slot_22" file="test_tube_slot_22.stl" />
+    <mesh name="test_tube_slot_23" file="test_tube_slot_23.stl" />
+    <mesh name="test_tube_slot_24" file="test_tube_slot_24.stl" />
+    <mesh name="test_tube_slot_25" file="test_tube_slot_25.stl" />
+    <mesh name="test_tube_slot_26" file="test_tube_slot_26.stl" />
+    <mesh name="test_tube_slot_27" file="test_tube_slot_27.stl" />
+    <mesh name="test_tube_slot_28" file="test_tube_slot_28.stl" />
+    <mesh name="test_tube_slot_29" file="test_tube_slot_29.stl" />
+    <mesh name="test_tube_slot_30" file="test_tube_slot_30.stl" />
+    <mesh name="test_tube_slot_31" file="test_tube_slot_31.stl" />
+    <mesh name="test_tube_slot_32" file="test_tube_slot_32.stl" />
+    <mesh name="test_tube_slot_33" file="test_tube_slot_33.stl" />
+    <mesh name="test_tube_slot_34" file="test_tube_slot_34.stl" />
+    <mesh name="test_tube_slot_35" file="test_tube_slot_35.stl" />
+    <mesh name="test_tube_slot_36" file="test_tube_slot_36.stl" />
+    <mesh name="test_tube_slot_37" file="test_tube_slot_37.stl" />
+    <mesh name="test_tube_slot_38" file="test_tube_slot_38.stl" />
+    <mesh name="test_tube_slot_39" file="test_tube_slot_39.stl" />
+    <mesh name="test_tube_slot_40" file="test_tube_slot_40.stl" />
+    <mesh name="test_tube_slot_41" file="test_tube_slot_41.stl" />
+    <mesh name="test_tube_slot_42" file="test_tube_slot_42.stl" />
+    <mesh name="test_tube_slot_43" file="test_tube_slot_43.stl" />
+    <mesh name="test_tube_slot_44" file="test_tube_slot_44.stl" />
+    <mesh name="test_tube_slot_45" file="test_tube_slot_45.stl" />
+    <mesh name="test_tube_slot_46" file="test_tube_slot_46.stl" />
+    <mesh name="test_tube_slot_47" file="test_tube_slot_47.stl" />
+    <mesh name="test_tube_slot_48" file="test_tube_slot_48.stl" />
+    <mesh name="test_tube_slot_49" file="test_tube_slot_49.stl" />
+    <mesh name="test_tube_slot_50" file="test_tube_slot_50.stl" />
+    <mesh name="test_tube_slot_51" file="test_tube_slot_51.stl" />
+    <mesh name="test_tube_slot_52" file="test_tube_slot_52.stl" />
+    <mesh name="test_tube_slot_53" file="test_tube_slot_53.stl" />
+    <mesh name="test_tube_slot_54" file="test_tube_slot_54.stl" />
+    <mesh name="test_tube_slot_55" file="test_tube_slot_55.stl" />
+    <mesh name="test_tube_slot_56" file="test_tube_slot_56.stl" />
+    <mesh name="test_tube_slot_57" file="test_tube_slot_57.stl" />
+    <mesh name="test_tube_slot_58" file="test_tube_slot_58.stl" />
+    <mesh name="test_tube_slot_59" file="test_tube_slot_59.stl" />
+    <mesh name="test_tube_slot_60" file="test_tube_slot_60.stl" />
+    <mesh name="test_tube_slot_61" file="test_tube_slot_61.stl" />
+    <mesh name="test_tube_slot_62" file="test_tube_slot_62.stl" />
+    <mesh name="test_tube_slot_63" file="test_tube_slot_63.stl" />
+    <mesh name="test_tube_slot_64" file="test_tube_slot_64.stl" />
+    <mesh name="test_tube_slot_65" file="test_tube_slot_65.stl" />
+    <mesh name="test_tube_slot_66" file="test_tube_slot_66.stl" />
+    <mesh name="test_tube_slot_67" file="test_tube_slot_67.stl" />
+    <mesh name="test_tube_slot_68" file="test_tube_slot_68.stl" />
+    <mesh name="test_tube_slot_69" file="test_tube_slot_69.stl" />
+    <mesh name="test_tube_slot_70" file="test_tube_slot_70.stl" />
+    <mesh name="test_tube_slot_71" file="test_tube_slot_71.stl" />
+    <mesh name="test_tube_slot_72" file="test_tube_slot_72.stl" />
+    <mesh name="test_tube_slot_73" file="test_tube_slot_73.stl" />
+    <mesh name="test_tube_slot_74" file="test_tube_slot_74.stl" />
+    <mesh name="test_tube_slot_75" file="test_tube_slot_75.stl" />
+    <mesh name="test_tube_slot_76" file="test_tube_slot_76.stl" />
+    <mesh name="test_tube_slot_77" file="test_tube_slot_77.stl" />
+    <mesh name="test_tube_slot_78" file="test_tube_slot_78.stl" />
+    <mesh name="test_tube_slot_79" file="test_tube_slot_79.stl" />
+    <mesh name="test_tube_slot_80" file="test_tube_slot_80.stl" />
+    <mesh name="test_tube_slot_81" file="test_tube_slot_81.stl" />
+    <mesh name="test_tube_slot_82" file="test_tube_slot_82.stl" />
+    <mesh name="test_tube_slot_83" file="test_tube_slot_83.stl" />
+    <mesh name="test_tube_slot_84" file="test_tube_slot_84.stl" />
+    <mesh name="test_tube_slot_85" file="test_tube_slot_85.stl" />
+    <mesh name="test_tube_slot_86" file="test_tube_slot_86.stl" />
+    <mesh name="test_tube_slot_87" file="test_tube_slot_87.stl" />
+    <mesh name="test_tube_slot_88" file="test_tube_slot_88.stl" />
+    <mesh name="test_tube_slot_89" file="test_tube_slot_89.stl" />
+    <mesh name="test_tube_slot_90" file="test_tube_slot_90.stl" />
+    <mesh name="test_tube_slot_91" file="test_tube_slot_91.stl" />
+    <mesh name="test_tube_slot_92" file="test_tube_slot_92.stl" />
+    <mesh name="test_tube_slot_93" file="test_tube_slot_93.stl" />
+    <mesh name="test_tube_slot_94" file="test_tube_slot_94.stl" />
+    <mesh name="test_tube_slot_95" file="test_tube_slot_95.stl" />
+    <mesh name="test_tube_slot_96" file="test_tube_slot_96.stl" />
+    <mesh name="test_tube_slot_97" file="test_tube_slot_97.stl" />
+    <mesh name="test_tube_slot_98" file="test_tube_slot_98.stl" />
+    <mesh name="test_tube_slot_99" file="test_tube_slot_99.stl" />
+    <mesh name="test_tube_slot_100" file="test_tube_slot_100.stl" />
+    <mesh name="test_tube_slot_101" file="test_tube_slot_101.stl" />
+    <mesh name="test_tube_slot_102" file="test_tube_slot_102.stl" />
+    <mesh name="test_tube_slot_103" file="test_tube_slot_103.stl" />
+    <mesh name="test_tube_slot_104" file="test_tube_slot_104.stl" />
+    <mesh name="test_tube_slot_105" file="test_tube_slot_105.stl" />
+    <mesh name="test_tube_slot_106" file="test_tube_slot_106.stl" />
+    <mesh name="test_tube_slot_107" file="test_tube_slot_107.stl" />
+    <mesh name="test_tube_slot_108" file="test_tube_slot_108.stl" />
+    <mesh name="test_tube_slot_109" file="test_tube_slot_109.stl" />
+    <mesh name="test_tube_slot_110" file="test_tube_slot_110.stl" />
+    <mesh name="test_tube_slot_111" file="test_tube_slot_111.stl" />
+    <mesh name="test_tube_slot_112" file="test_tube_slot_112.stl" />
+    <mesh name="test_tube_slot_113" file="test_tube_slot_113.stl" />
+    <mesh name="test_tube_slot_114" file="test_tube_slot_114.stl" />
+    <mesh name="test_tube_slot_115" file="test_tube_slot_115.stl" />
+    <mesh name="test_tube_slot_116" file="test_tube_slot_116.stl" />
+    <mesh name="test_tube_slot_117" file="test_tube_slot_117.stl" />
+    <mesh name="test_tube_slot_118" file="test_tube_slot_118.stl" />
+    <mesh name="test_tube_slot_119" file="test_tube_slot_119.stl" />
+    <mesh name="test_tube_slot_120" file="test_tube_slot_120.stl" />
+    <mesh name="test_tube_slot_121" file="test_tube_slot_121.stl" />
+    <mesh name="test_tube_slot_122" file="test_tube_slot_122.stl" />
+    <mesh name="test_tube_slot_123" file="test_tube_slot_123.stl" />
+    <mesh name="test_tube_slot_124" file="test_tube_slot_124.stl" />
+    <mesh name="test_tube_slot_125" file="test_tube_slot_125.stl" />
+    <mesh name="test_tube_slot_126" file="test_tube_slot_126.stl" />
+    <mesh name="test_tube_slot_127" file="test_tube_slot_127.stl" />
+    <mesh name="test_tube_slot_128" file="test_tube_slot_128.stl" />
+    <mesh name="test_tube_slot_129" file="test_tube_slot_129.stl" />
+    <mesh name="test_tube_slot_130" file="test_tube_slot_130.stl" />
+    <mesh name="test_tube_slot_131" file="test_tube_slot_131.stl" />
+    <mesh name="test_tube_slot_132" file="test_tube_slot_132.stl" />
+    <mesh name="test_tube_slot_133" file="test_tube_slot_133.stl" />
+    <mesh name="test_tube_slot_134" file="test_tube_slot_134.stl" />
+    <mesh name="test_tube_slot_135" file="test_tube_slot_135.stl" />
+    <mesh name="test_tube_slot_136" file="test_tube_slot_136.stl" />
+    <mesh name="test_tube_slot_137" file="test_tube_slot_137.stl" />
+    <mesh name="test_tube_slot_138" file="test_tube_slot_138.stl" />
+    <mesh name="test_tube_slot_139" file="test_tube_slot_139.stl" />
+    <mesh name="test_tube_slot_140" file="test_tube_slot_140.stl" />
+    <mesh name="test_tube_0" file="test_tube_0.stl" />
+    <mesh name="test_tube_1" file="test_tube_1.stl" />
+    <mesh name="test_tube_2" file="test_tube_2.stl" />
+  </asset>
+  <worldbody>
+    <light pos="0 0 2" />
+    <geom name="diagnostic_table" type="box" pos="0.0 -0.05 0.74" quat="1.0 0.0 0.0 0.0" size="0.7 0.55 0.025" friction=".8 .005 .0001" rgba=".5 .5 .5 1" />
+    <body name="slot" pos="0.0 0.020645523534826397 0.795" quat="0.9984113740119841 0.0 0.0 0.05634472684734561">
+      <geom type="mesh" mesh="test_tube_slot_0" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_1" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_2" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_3" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_4" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_5" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_6" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_7" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_8" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_9" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_10" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_11" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_12" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_13" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_14" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_15" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_16" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_17" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_18" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_19" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_20" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_21" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_22" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_23" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_24" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_25" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_26" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_27" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_28" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_29" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_30" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_31" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_32" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_33" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_34" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_35" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_36" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_37" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_38" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_39" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_40" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_41" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_42" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_43" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_44" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_45" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_46" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_47" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_48" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_49" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_50" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_51" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_52" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_53" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_54" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_55" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_56" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_57" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_58" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_59" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_60" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_61" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_62" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_63" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_64" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_65" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_66" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_67" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_68" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_69" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_70" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_71" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_72" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_73" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_74" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_75" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_76" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_77" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_78" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_79" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_80" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_81" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_82" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_83" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_84" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_85" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_86" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_87" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_88" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_89" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_90" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_91" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_92" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_93" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_94" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_95" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_96" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_97" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_98" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_99" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_100" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_101" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_102" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_103" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_104" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_105" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_106" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_107" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_108" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_109" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_110" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_111" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_112" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_113" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_114" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_115" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_116" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_117" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_118" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_119" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_120" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_121" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_122" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_123" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_124" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_125" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_126" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_127" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_128" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_129" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_130" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_131" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_132" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_133" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_134" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_135" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_136" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_137" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_138" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_139" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+      <geom type="mesh" mesh="test_tube_slot_140" friction="0.0 .005 .0001" rgba=".8 .6 .2 1" />
+    </body>
+    <body name="tube0" pos="0.15197582630102047 -0.22036141116933328 0.7808752236133516" quat="0.9571172841566553 0.012286202185340907 0.02245678168862739 0.28856757711260383">
+      <freejoint name="tube0_free" />
+      <geom type="mesh" mesh="test_tube_0" friction="0.45 .005 .0001" rgba=".2 .5 .9 1" mass="0.047713471147673395" />
+      <geom type="mesh" mesh="test_tube_1" friction="0.45 .005 .0001" rgba=".2 .5 .9 1" mass="0.0012571022664804561" />
+      <geom type="mesh" mesh="test_tube_2" friction="0.45 .005 .0001" rgba=".2 .5 .9 1" mass="0.011029426585846148" />
+    </body>
+    <body name="tube1" pos="-0.258941781530657 -0.11028246007033338 0.7808752236133516" quat="0.9857261793283223 0.020979625637681052 0.014666735016782092 -0.16639904320289362">
+      <freejoint name="tube1_free" />
+      <geom type="mesh" mesh="test_tube_0" friction="0.45 .005 .0001" rgba=".2 .5 .9 1" mass="0.047713471147673395" />
+      <geom type="mesh" mesh="test_tube_1" friction="0.45 .005 .0001" rgba=".2 .5 .9 1" mass="0.0012571022664804561" />
+      <geom type="mesh" mesh="test_tube_2" friction="0.45 .005 .0001" rgba=".2 .5 .9 1" mass="0.011029426585846148" />
+    </body>
+    <body name="tube2" pos="0.37140527638444115 -0.10732705393792458 0.7808752236133516" quat="0.9503940537178176 0.011778682338566843 0.022727086269842857 0.3099933625900147">
+      <freejoint name="tube2_free" />
+      <geom type="mesh" mesh="test_tube_0" friction="0.45 .005 .0001" rgba=".2 .5 .9 1" mass="0.047713471147673395" />
+      <geom type="mesh" mesh="test_tube_1" friction="0.45 .005 .0001" rgba=".2 .5 .9 1" mass="0.0012571022664804561" />
+      <geom type="mesh" mesh="test_tube_2" friction="0.45 .005 .0001" rgba=".2 .5 .9 1" mass="0.011029426585846148" />
+    </body>
+  </worldbody>
+</mujoco>

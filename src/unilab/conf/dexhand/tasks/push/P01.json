@@ -1,0 +1,244 @@
+{
+  "schema_version": "0.1",
+  "id": "P01",
+  "category": "push",
+  "name": "推T形块",
+  "status": "source_reviewed",
+  "intent": "平移与转动耦合",
+  "source": {
+    "project": "RoboDojo Push T",
+    "kind": "original",
+    "relationship": "原任务候选",
+    "url": "https://robodojo-benchmark.com/doc/sim-tasks/push-t/",
+    "revision": "f57e1633ffed59761bc8e568cfe7530c4b33381c",
+    "scoring_code_path": "task/RoboDojo/tasks/push_T.py",
+    "repository": "https://github.com/RoboDojo-Benchmark/RoboDojo",
+    "scoring_code_sha256": "a01d753bc320ffbf492ccc29e5f7ab3b39e6c7d255cd25804db1934a30fa5b41"
+  },
+  "original_success": {
+    "description": "T块与目标四元数角距离<7度，XY距离<0.007m，机器人回位；另注册抬起超过0.01m的query，需保留原生命周期解释",
+    "supporting_code": [
+      "env/reward_manager/reward_manager.py",
+      "env/reward_manager/func_parser.py"
+    ],
+    "review_scope": "task-level conditions and key geometric helper semantics; not a simulator validation"
+  },
+  "adaptation_protocol": null,
+  "assets": {
+    "manifest": "asset_manifests/P01-robodojo.json",
+    "availability": "6/6 pinned object files verified; source T and target visuals load in a UniLab scene diagnostic, with T contact reconstructed as two boxes because the source collider is disabled"
+  },
+  "embodiment": {
+    "original": "dual ARX X5 with grippers (env_cfg/arx_x5.yml -> robot/dual_x5.yml)",
+    "target": null,
+    "bimanual": null
+  },
+  "difficulty": {
+    "label": null,
+    "validated": false,
+    "dimensions": [
+      "grasp_tolerance",
+      "load_and_com",
+      "torque",
+      "contact_switching",
+      "bimanual_coordination"
+    ],
+    "qualitative_rationale": "平面推动同时改变位置与朝向；接触点偏移引入转矩",
+    "proposed_band": "introductory",
+    "proposal_note": "设计阶段假设，仅用于覆盖选择；不是实测排序，也不声称同类中严格递增",
+    "rationale": "平面推T同时约束平移和旋转",
+    "dimension_notes": {
+      "grasp_tolerance": "推点与运动方向",
+      "load_and_com": "重量通过桌面支撑",
+      "torque": "偏心推力改变朝向",
+      "contact_switching": "推点可切换，不要求抬起",
+      "bimanual_coordination": "可研究单手子协议"
+    }
+  },
+  "execution": {
+    "entrypoint": null,
+    "backend": null,
+    "controller": null
+  },
+  "smoke_evidence": null,
+  "baseline_evidence": null,
+  "related_experiment_ids": [],
+  "unilab": {
+    "integrated": false,
+    "revision": null,
+    "evidence": null
+  },
+  "next_step": "核对源 T 块实际碰撞代理和 reset；验证推移接触，再接通评分信号",
+  "robot_mapping": null,
+  "scene_evidence": null,
+  "contact_structure": "hand-T; T-table maintained",
+  "benchmark": {
+    "protocol_version": "0.1-draft",
+    "status": "draft",
+    "scope": "source_terminal_predicate_draft",
+    "provenance": {
+      "source_project": "RoboDojo Push T",
+      "source_url": "https://robodojo-benchmark.com/doc/sim-tasks/push-t/",
+      "source_revision": "f57e1633ffed59761bc8e568cfe7530c4b33381c",
+      "scoring_code_path": "task/RoboDojo/tasks/push_T.py",
+      "criterion_origin": "source",
+      "episode_protocol": "自拟草案：使用记录的终帧判定；保持/动作顺序仅按本配置；不复刻原框架的完整时序累计得分。timeout_s 和采样间隔为本地测试预算，不是原 benchmark 官方时限",
+      "source_score_reference": {
+        "description": "T块与目标四元数角距离<7度，XY距离<0.007m，机器人回位；另注册抬起超过0.01m的query，需保留原生命周期解释",
+        "supporting_code": [
+          "env/reward_manager/reward_manager.py",
+          "env/reward_manager/func_parser.py"
+        ],
+        "review_scope": "task-level conditions and key geometric helper semantics; not a simulator validation"
+      },
+      "source_score_ported": false
+    },
+    "scene": {
+      "objects": [
+        "t",
+        "target_t"
+      ],
+      "asset_manifest": "asset_manifests/P01-robodojo.json",
+      "robot_reference": "dual ARX X5 with grippers (env_cfg/arx_x5.yml -> robot/dual_x5.yml)",
+      "target_robot": null,
+      "initial_state": {
+        "mode": "source_reset",
+        "description": "沿用固定版本原任务 reset/layout 与物体尺度，保存实际初态；目标手型和随机范围另行标定",
+        "layout_ref": null,
+        "seed": 0,
+        "randomization_enabled": false,
+        "transforms": null
+      },
+      "asset_parameters": "质量、惯量、摩擦、碰撞形状来自固定资产版本；尚未核对的数值不补猜测值"
+    },
+    "episode": {
+      "timeout_s": 60.0,
+      "max_sample_gap_s": 0.1,
+      "source_step_limit": 600,
+      "source_step_unit": "source task step_lim, not seconds"
+    },
+    "initial": null,
+    "signals": {
+      "xy_error_m": {
+        "type": "number",
+        "unit": "m",
+        "definition": "t 与 target_t 原点的世界 XY 欧氏距离",
+        "origin": "source"
+      },
+      "rotation_error_deg": {
+        "type": "number",
+        "unit": "deg",
+        "definition": "源 cal_quat_dis(t,target_t) 最短四元数角距离换算为度",
+        "origin": "source"
+      },
+      "robots_home": {
+        "type": "boolean",
+        "unit": "bool",
+        "definition": "原 all_robot_back_to_origin：每个 type=target 机械臂末端相对 reset 各位置分量绝对差<=0.15m、四元数角距离<=20deg；不是欧氏位置距离或关节误差",
+        "origin": "source"
+      },
+      "lift_gain_m": {
+        "type": "number",
+        "unit": "m",
+        "definition": "T 块相对源初态的抬升量；原 query(lift>0.01,0) 生命周期尚未移植，仅诊断",
+        "origin": "source"
+      }
+    },
+    "success": {
+      "mode": "final",
+      "rule": {
+        "all": [
+          {
+            "signal": "xy_error_m",
+            "op": "lt",
+            "value": 0.007
+          },
+          {
+            "signal": "rotation_error_deg",
+            "op": "lt",
+            "value": 7
+          },
+          {
+            "signal": "robots_home",
+            "op": "eq",
+            "value": true
+          }
+        ]
+      }
+    },
+    "failures": [],
+    "stages": [
+      {
+        "name": "terminal_condition",
+        "rule": {
+          "all": [
+            {
+              "signal": "xy_error_m",
+              "op": "lt",
+              "value": 0.007
+            },
+            {
+              "signal": "rotation_error_deg",
+              "op": "lt",
+              "value": 7
+            },
+            {
+              "signal": "robots_home",
+              "op": "eq",
+              "value": true
+            }
+          ]
+        }
+      }
+    ],
+    "metrics": [
+      {
+        "name": "xy_error_m_final",
+        "signal": "xy_error_m",
+        "reduce": "final"
+      },
+      {
+        "name": "rotation_error_deg_final",
+        "signal": "rotation_error_deg",
+        "reduce": "final"
+      },
+      {
+        "name": "lift_gain_m_max",
+        "signal": "lift_gain_m",
+        "reduce": "max"
+      },
+      {
+        "name": "robots_home_final",
+        "signal": "robots_home",
+        "reduce": "final"
+      }
+    ],
+    "physics_observation_requests": {
+      "contact_force_n": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "penetration_m": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "slip_m_s": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "step_time_s": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "note": "这些是采集接口需求，不是已采集数值；吞吐测评另设预热、同步和渲染开关"
+    },
+    "readiness": {
+      "live_adapter_verified": false,
+      "geometry_binding": "pending",
+      "scene_launch_ready": false,
+      "threshold_calibration": "source predicate parameters retained; adapter parity pending",
+      "remaining_source_semantics": "原 query 的抬升约束生命周期尚未接通；本地结果仅覆盖终态几何与回位"
+    },
+    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败"
+  }
+}

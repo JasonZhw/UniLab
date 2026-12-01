@@ -1,0 +1,187 @@
+{
+  "task_id": "G05",
+  "source_revision": "bf65215f844d1fca30750e4cc70d7266650abf0a",
+  "source_files": [
+    {
+      "task_id": "G05",
+      "path": "Objects/223_chefmate_frypan/usd_decomposition_linux/Chefmate_8_Frypan.usd",
+      "url": "https://huggingface.co/datasets/Bench2Dex/Assets/resolve/bf65215f844d1fca30750e4cc70d7266650abf0a/Objects/223_chefmate_frypan/usd_decomposition_linux/Chefmate_8_Frypan.usd",
+      "local_path": "assets/bench2dex/Objects/223_chefmate_frypan/usd_decomposition_linux/Chefmate_8_Frypan.usd",
+      "sha256": "fab5af33cb83dc24fa282a3883c4042780f6acaccac1b8fd66f4161766969968",
+      "size_bytes": 4643
+    },
+    {
+      "task_id": "G05",
+      "path": "Objects/223_chefmate_frypan/usd_decomposition_linux/instanceable_meshes.usd",
+      "url": "https://huggingface.co/datasets/Bench2Dex/Assets/resolve/bf65215f844d1fca30750e4cc70d7266650abf0a/Objects/223_chefmate_frypan/usd_decomposition_linux/instanceable_meshes.usd",
+      "local_path": "assets/bench2dex/Objects/223_chefmate_frypan/usd_decomposition_linux/instanceable_meshes.usd",
+      "sha256": "0a3c80247c0f99c859ced9a93d20b052e2ec149b8a2f5eff65f35b87ed0cbd9c",
+      "size_bytes": 902885
+    }
+  ],
+  "source_scale": [
+    1.4,
+    1.4,
+    1.4
+  ],
+  "rotate_x_deg": -90,
+  "collision_kind": "coacd_convex_parts",
+  "rotation_matrix": [
+    [
+      1.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      6.123233995736766e-17,
+      1.0
+    ],
+    [
+      0.0,
+      -1.0,
+      6.123233995736766e-17
+    ]
+  ],
+  "subtracted_offset_m": [
+    0.00919505125828464,
+    0.16729283262651312,
+    -0.05614139999693726
+  ],
+  "bounds_m": [
+    [
+      -0.14297998108881704,
+      -0.2490999693915325,
+      0.0
+    ],
+    [
+      0.14297998108881704,
+      0.2490999693915325,
+      0.07702800099796156
+    ]
+  ],
+  "extents_m": [
+    0.2859599621776341,
+    0.498199938783065,
+    0.07702800099796156
+  ],
+  "collision_parts": [
+    {
+      "file": "collision_0.stl",
+      "volume_m3": 2.6984313049481616e-05,
+      "sha256": "813c10588887d9c992e639cc7d94b87513c1468b69bd4a6b3c6183c34fc4f663"
+    },
+    {
+      "file": "collision_1.stl",
+      "volume_m3": 0.00011238614455030652,
+      "sha256": "dec3af880911dc78fc0447c1dbef098a627d0067a18aa1947bd71cc29a077d47"
+    },
+    {
+      "file": "collision_2.stl",
+      "volume_m3": 5.228527759896763e-05,
+      "sha256": "68798f6a92f27e1aa773d347c06adbada1c74f42c6e6914cb94f161dd0abc564"
+    },
+    {
+      "file": "collision_3.stl",
+      "volume_m3": 2.067697081974477e-05,
+      "sha256": "138a63e966a12c9a1ade93a8970a32da69dde1cba113cecb72cb5ff5be7132cd"
+    },
+    {
+      "file": "collision_4.stl",
+      "volume_m3": 3.548356632849464e-05,
+      "sha256": "caf7f5d3f506dc2dd38b721b8cf6510ddbece393b01adb21cd1fb28d775d6785"
+    },
+    {
+      "file": "collision_5.stl",
+      "volume_m3": 3.184760688057308e-05,
+      "sha256": "3ac8da9facb06f0917d414013703b23558948be511c3d019fdeace01f1f38cb8"
+    },
+    {
+      "file": "collision_6.stl",
+      "volume_m3": 2.8979153999201444e-05,
+      "sha256": "55ea56685c9e1cf8dd3528b94f4515496c000d6c8a9c2421571b66a90052eb4e"
+    },
+    {
+      "file": "collision_7.stl",
+      "volume_m3": 4.539116930114416e-05,
+      "sha256": "81ece4518aabe6f1e3363f1f37175064bc9e491862acf1f7f2f8a07d696ac94d"
+    },
+    {
+      "file": "collision_8.stl",
+      "volume_m3": 7.762474553306772e-05,
+      "sha256": "b9662505ad0f72a88c934ea699b683e3ea967d5b0264d66c04e8139909f92c9c"
+    },
+    {
+      "file": "collision_9.stl",
+      "volume_m3": 6.334221679373808e-05,
+      "sha256": "1eca1e5e84a504f92f56e31e4e0fabc62a207e77b1c2c3baa690b8c8c07aecef"
+    },
+    {
+      "file": "collision_10.stl",
+      "volume_m3": 4.0021675963881476e-05,
+      "sha256": "2ebeb6852bf8320ab9baa91a37bd1a30b0050b1acd286f0adb26d9b184b73bc6"
+    },
+    {
+      "file": "collision_11.stl",
+      "volume_m3": 2.1660896523339205e-05,
+      "sha256": "050a0d466d8847d13ddf4796d5dd41650f156055eccc623bfb7c46682ca58b8c"
+    },
+    {
+      "file": "collision_12.stl",
+      "volume_m3": 2.2300255232727622e-05,
+      "sha256": "841c6ca549ccb0a78a05eaa922da929609816cb08c5bdc6eef010f24978a9df2"
+    },
+    {
+      "file": "collision_13.stl",
+      "volume_m3": 9.531151724655929e-05,
+      "sha256": "49172e14f24251766993e9228ddecdb7acdb2219580e78bcdc89c030088bdf48"
+    },
+    {
+      "file": "collision_14.stl",
+      "volume_m3": 4.232627761056394e-05,
+      "sha256": "94b357532928d51728808da99fb2017abc5157e8937dc89d59adf83fac0712a7"
+    },
+    {
+      "file": "collision_15.stl",
+      "volume_m3": 1.983874804613859e-05,
+      "sha256": "6dbb2b340136c373aa9930f8e194b0fcab3653e9352142cf8c0b4705d5d7dbb1"
+    },
+    {
+      "file": "collision_16.stl",
+      "volume_m3": 7.113106563859382e-05,
+      "sha256": "a4ca9b1d10e11c617cca671a202cc714e33c072e4720bf011bec9ef33161a522"
+    },
+    {
+      "file": "collision_17.stl",
+      "volume_m3": 7.218286506094494e-05,
+      "sha256": "2223ff87ba9ee50fe404df42293296ee5dce1558aae166daeca12ad90e0c6590"
+    },
+    {
+      "file": "collision_18.stl",
+      "volume_m3": 1.8320087926658658e-05,
+      "sha256": "9a7a74fc8a1eda74c19c03a6777a58909159a8fa4270ef76c6c112e2a52ef0df"
+    },
+    {
+      "file": "collision_19.stl",
+      "volume_m3": 1.9039441124505585e-05,
+      "sha256": "17d1f32c6322812ba4efffc5d6f8a8aacec63acc495b72cf08091549084c5a55"
+    },
+    {
+      "file": "collision_20.stl",
+      "volume_m3": 1.7255115500496953e-05,
+      "sha256": "0fbb208e73850dcbea5fb543fa0e471d7c20bddbbd08b580db47a18640e1e60a"
+    }
+  ],
+  "visual_sha256": "35a2422f7af4c9e4c067d62eb8c5c818aef20a89f2465742ec827e27b4060d54",
+  "limitations": [
+    "Generated convex collision; no equivalence to PhysX decomposition",
+    "Uniform-volume approximate inertia",
+    "Plain colour preview; textures not downloaded"
+  ],
+  "coacd": {
+    "threshold": 0.05,
+    "resolution": 1000,
+    "mcts_iterations": 30,
+    "seed": 0
+  }
+}

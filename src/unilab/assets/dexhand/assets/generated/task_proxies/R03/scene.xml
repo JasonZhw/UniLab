@@ -1,0 +1,609 @@
+<mujoco model="R03_source_mechanism_diagnostic">
+  <compiler angle="radian" autolimits="true" />
+  <option timestep="0.002" gravity="0 0 -9.81" iterations="20" noslip_iterations="20" />
+  <asset>
+    <mesh name="left_base_link" content_type="model/stl" file="../../../robodojo/Assets/Robots/x5/meshes/base_link.STL" />
+    <mesh name="left_link1" content_type="model/stl" file="../../../robodojo/Assets/Robots/x5/meshes/link1.STL" />
+    <mesh name="left_link2" content_type="model/stl" file="../../../robodojo/Assets/Robots/x5/meshes/link2.STL" />
+    <mesh name="left_link3" content_type="model/stl" file="../../../robodojo/Assets/Robots/x5/meshes/link3.STL" />
+    <mesh name="left_link4" content_type="model/stl" file="../../../robodojo/Assets/Robots/x5/meshes/link4.STL" />
+    <mesh name="left_link5" content_type="model/stl" file="../../../robodojo/Assets/Robots/x5/meshes/link5.STL" />
+    <mesh name="left_link6" content_type="model/stl" file="../../../robodojo/Assets/Robots/x5/meshes/link6.STL" />
+    <mesh name="right_base_link" content_type="model/stl" file="../../../robodojo/Assets/Robots/x5/meshes/base_link.STL" />
+    <mesh name="right_link1" content_type="model/stl" file="../../../robodojo/Assets/Robots/x5/meshes/link1.STL" />
+    <mesh name="right_link2" content_type="model/stl" file="../../../robodojo/Assets/Robots/x5/meshes/link2.STL" />
+    <mesh name="right_link3" content_type="model/stl" file="../../../robodojo/Assets/Robots/x5/meshes/link3.STL" />
+    <mesh name="right_link4" content_type="model/stl" file="../../../robodojo/Assets/Robots/x5/meshes/link4.STL" />
+    <mesh name="right_link5" content_type="model/stl" file="../../../robodojo/Assets/Robots/x5/meshes/link5.STL" />
+    <mesh name="right_link6" content_type="model/stl" file="../../../robodojo/Assets/Robots/x5/meshes/link6.STL" />
+    <mesh name="left_wuji_l_mount" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_mount.STL" />
+    <mesh name="left_wuji_l_wrist" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_wrist.STL" />
+    <mesh name="left_wuji_l_thumb_proximal" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_thumb_proximal.STL" />
+    <mesh name="left_wuji_l_thumb_proximal_abd" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_thumb_proximal_abd.STL" />
+    <mesh name="left_wuji_l_thumb_middle" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_thumb_middle.STL" />
+    <mesh name="left_wuji_l_thumb_distal" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_thumb_distal.STL" />
+    <mesh name="left_wuji_l_thumb_tip_sensor_frame" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_thumb_tip_sensor_frame.STL" />
+    <mesh name="left_wuji_l_index_finger_proximal" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_index_finger_proximal.STL" />
+    <mesh name="left_wuji_l_index_finger_proximal_abd" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_index_finger_proximal_abd.STL" />
+    <mesh name="left_wuji_l_index_finger_middle" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_index_finger_middle.STL" />
+    <mesh name="left_wuji_l_index_finger_distal" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_index_finger_distal.STL" />
+    <mesh name="left_wuji_l_index_finger_tip_sensor_frame" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_index_finger_tip_sensor_frame.STL" />
+    <mesh name="left_wuji_l_middle_finger_proximal" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_middle_finger_proximal.STL" />
+    <mesh name="left_wuji_l_middle_finger_proximal_abd" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_middle_finger_proximal_abd.STL" />
+    <mesh name="left_wuji_l_middle_finger_middle" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_middle_finger_middle.STL" />
+    <mesh name="left_wuji_l_middle_finger_distal" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_middle_finger_distal.STL" />
+    <mesh name="left_wuji_l_middle_finger_tip_sensor_frame" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_middle_finger_tip_sensor_frame.STL" />
+    <mesh name="left_wuji_l_ring_finger_proximal" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_ring_finger_proximal.STL" />
+    <mesh name="left_wuji_l_ring_finger_proximal_abd" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_ring_finger_proximal_abd.STL" />
+    <mesh name="left_wuji_l_ring_finger_middle" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_ring_finger_middle.STL" />
+    <mesh name="left_wuji_l_ring_finger_distal" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_ring_finger_distal.STL" />
+    <mesh name="left_wuji_l_ring_finger_tip_sensor_frame" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_ring_finger_tip_sensor_frame.STL" />
+    <mesh name="left_wuji_l_pinky_proximal" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_pinky_proximal.STL" />
+    <mesh name="left_wuji_l_pinky_proximal_abd" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_pinky_proximal_abd.STL" />
+    <mesh name="left_wuji_l_pinky_middle" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_pinky_middle.STL" />
+    <mesh name="left_wuji_l_pinky_distal" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_pinky_distal.STL" />
+    <mesh name="left_wuji_l_pinky_tip_sensor_frame" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/left/l_pinky_tip_sensor_frame.STL" />
+    <material name="left_wuji_matte_black" rgba="0 0 0 1" specular="0.2" shininess="0.1" reflectance="0" />
+    <material name="left_wuji_metal_silver" rgba="0.64 0.66 0.69 1" specular="1" shininess="0.8" reflectance="0.2" />
+    <material name="left_wuji_sensor_pad" rgba="0 0 0 1" specular="0.3" shininess="0.3" reflectance="0" />
+    <mesh name="right_wuji_r_mount" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_mount.STL" />
+    <mesh name="right_wuji_r_wrist" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_wrist.STL" />
+    <mesh name="right_wuji_r_thumb_proximal" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_thumb_proximal.STL" />
+    <mesh name="right_wuji_r_thumb_proximal_abd" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_thumb_proximal_abd.STL" />
+    <mesh name="right_wuji_r_thumb_middle" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_thumb_middle.STL" />
+    <mesh name="right_wuji_r_thumb_distal" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_thumb_distal.STL" />
+    <mesh name="right_wuji_r_thumb_tip_sensor_frame" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_thumb_tip_sensor_frame.STL" />
+    <mesh name="right_wuji_r_index_finger_proximal" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_index_finger_proximal.STL" />
+    <mesh name="right_wuji_r_index_finger_proximal_abd" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_index_finger_proximal_abd.STL" />
+    <mesh name="right_wuji_r_index_finger_middle" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_index_finger_middle.STL" />
+    <mesh name="right_wuji_r_index_finger_distal" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_index_finger_distal.STL" />
+    <mesh name="right_wuji_r_index_finger_tip_sensor_frame" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_index_finger_tip_sensor_frame.STL" />
+    <mesh name="right_wuji_r_middle_finger_proximal" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_middle_finger_proximal.STL" />
+    <mesh name="right_wuji_r_middle_finger_proximal_abd" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_middle_finger_proximal_abd.STL" />
+    <mesh name="right_wuji_r_middle_finger_middle" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_middle_finger_middle.STL" />
+    <mesh name="right_wuji_r_middle_finger_distal" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_middle_finger_distal.STL" />
+    <mesh name="right_wuji_r_middle_finger_tip_sensor_frame" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_middle_finger_tip_sensor_frame.STL" />
+    <mesh name="right_wuji_r_ring_finger_proximal" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_ring_finger_proximal.STL" />
+    <mesh name="right_wuji_r_ring_finger_proximal_abd" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_ring_finger_proximal_abd.STL" />
+    <mesh name="right_wuji_r_ring_finger_middle" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_ring_finger_middle.STL" />
+    <mesh name="right_wuji_r_ring_finger_distal" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_ring_finger_distal.STL" />
+    <mesh name="right_wuji_r_ring_finger_tip_sensor_frame" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_ring_finger_tip_sensor_frame.STL" />
+    <mesh name="right_wuji_r_pinky_proximal" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_pinky_proximal.STL" />
+    <mesh name="right_wuji_r_pinky_proximal_abd" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_pinky_proximal_abd.STL" />
+    <mesh name="right_wuji_r_pinky_middle" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_pinky_middle.STL" />
+    <mesh name="right_wuji_r_pinky_distal" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_pinky_distal.STL" />
+    <mesh name="right_wuji_r_pinky_tip_sensor_frame" content_type="model/stl" file="../../../vendor/wuji/hand2/hand2_2/body/meshes/right/r_pinky_tip_sensor_frame.STL" />
+    <material name="right_wuji_matte_black" rgba="0 0 0 1" specular="0.2" shininess="0.1" reflectance="0" />
+    <material name="right_wuji_metal_silver" rgba="0.64 0.66 0.69 1" specular="1" shininess="0.8" reflectance="0.2" />
+    <material name="right_wuji_sensor_pad" rgba="0 0 0 1" specular="0.3" shininess="0.3" reflectance="0" />
+  </asset>
+  <worldbody>
+    <body name="left_base_link" pos="-0.3 -0.45 0.765" quat=".7071067811865476 0 0 .7071067811865476" gravcomp="1">
+      <inertial pos="-3.0001e-05 3.0589e-05 0.027324" mass="0.43995" diaginertia="0.00017 0.00017 0.00016" />
+      <geom type="mesh" mesh="left_base_link" />
+      <body name="left_link1" pos="0 0 0.0605" gravcomp="1">
+        <inertial pos="0.0054231 -0.0080289 0.017086" quat="0.653281 0.653281 -0.270598 0.270598" mass="0.066982" diaginertia="9e-05 7e-05 3e-05" />
+        <joint name="left_joint1" pos="0 0 0" axis="0 0 1" range="-10 10" actuatorfrcrange="-100 100" armature=".01" damping="40" />
+        <geom type="mesh" mesh="left_link1" />
+        <body name="left_link2" pos="0.02 0 0.04" gravcomp="1">
+          <inertial pos="-0.13237 0.0020852 0.00010549" quat="7.64729e-05 0.706196 -0.000379919 0.708016" mass="1.0795" diaginertia="0.0160501 0.01599 0.000509891" />
+          <joint name="left_joint2" pos="0 0 0" axis="0 1 0" range="-10 10" actuatorfrcrange="-100 100" armature=".01" damping="40" />
+          <geom type="mesh" mesh="left_link2" />
+          <body name="left_link3" pos="-0.264 0 0" quat="-3.67321e-06 1 0 0" gravcomp="1">
+            <inertial pos="0.18531 0.00068376 -0.051638" quat="0.223261 0.638184 0.206685 0.707218" mass="0.54534" diaginertia="0.00424842 0.004221 0.000320578" />
+            <joint name="left_joint3" pos="0 0 0" axis="0 1 0" range="-10 10" actuatorfrcrange="-100 100" armature=".01" damping="40" />
+            <geom type="mesh" mesh="left_link3" />
+            <body name="left_link4" pos="0.245 0 -0.056" gravcomp="1">
+              <inertial pos="0.040231 0.0044807 -0.035335" quat="0.911288 -0.0751532 0.308689 -0.261949" mass="0.11714" diaginertia="0.000275643 0.00021286 7.14977e-05" />
+              <joint name="left_joint4" pos="0 0 0" axis="0 1 0" range="-10 10" actuatorfrcrange="-100 100" armature=".01" damping="40" />
+              <geom type="mesh" mesh="left_link4" />
+              <body name="left_link5" pos="0.06775 0.0005 -0.0865" gravcomp="1">
+                <inertial pos="0.003612 -1.5455e-05 0.055214" quat="0.998188 0 -0.0601752 0" mass="0.63488" diaginertia="0.000838471 0.00082 0.000251529" />
+                <joint name="left_joint5" pos="0 0 0" axis="0 0 1" range="-10 10" actuatorfrcrange="-100 100" armature=".01" damping="40" />
+                <geom type="mesh" mesh="left_link5" />
+                <body name="left_link6" pos="0.02895 0 0.0865" quat="-3.67321e-06 -1 0 0" gravcomp="1">
+                  <inertial pos="0.041697 2.4368e-05 0.00014464" quat="0.5 0.5 -0.5 0.5" mass="0.44089" diaginertia="0.0005 0.00038 0.00028" />
+                  <joint name="left_joint6" pos="0 0 0" axis="1 0 0" range="-3.14 3.14" actuatorfrcrange="-100 100" armature=".01" damping="40" />
+                  <geom type="mesh" mesh="left_link6" />
+                  <body name="left_wuji_l_mount" pos="0.086 0 0" quat="0.5 -0.5 -0.5 0.5" childclass="left_wuji_defaults" gravcomp="1">
+                    <inertial pos="-0.0028522763392 0.00108479281306 -0.0169637652923" mass="0.069" quat="0.06068677 0.83355757 -0.18140747 -0.51825691" diaginertia="2.60473092e-05 2.50880832e-05 1.69284673e-05" />
+                    <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0 0 0 1" mesh="left_wuji_l_mount" material="left_wuji_matte_black" />
+                    <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_mount" group="3" />
+                    <body name="left_wuji_l_wrist" pos="0.00300066278665 0 -0.0285015084627" quat="1 0 0 -8.16917936e-06" gravcomp="1">
+                      <inertial pos="-0.00231818979509 0.00322549328424 -0.036414568905" mass="0.2323" quat="-0.68484107 -0.15427429 0.08933392 0.70654908" diaginertia="1.49960227e-04 9.35661525e-05 7.76782770e-05" />
+                      <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0 0 0 1" mesh="left_wuji_l_wrist" material="left_wuji_matte_black" />
+                      <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_wrist" group="3" />
+                      <body name="left_wuji_l_thumb_proximal" pos="0.0177341751 -0.00843768025 -0.0158889915" quat="0.617674343 0.0652633672 -0.730220488 -0.284599962" gravcomp="1">
+                        <inertial pos="-0.000478235 0.000999068 -0.00724395" quat="0.963902 -0.0810547 -0.21386 -0.136334" mass="0.011" diaginertia="8.28216e-07 7.7349e-07 6.26397e-07" />
+                        <joint name="left_wuji_l_thumb_cmc_flex" pos="0 0 0" axis="-1 0 0" range="-1.187 1.291" actuatorfrcrange="-0.6 0.6" armature="0.0005" />
+                        <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="left_wuji_l_thumb_proximal" material="left_wuji_metal_silver" />
+                        <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_thumb_proximal" group="3" />
+                        <body name="left_wuji_l_thumb_proximal_abd" pos="0.000247878 0.000536583 -0.0147535" quat="0.934711 -0.0919298 0.342518 0.023367" gravcomp="1">
+                          <inertial pos="-0.000160945 0.000312786 -0.01309" quat="0.863259 0.0053859 0.0176988 0.504422" mass="0.0336" diaginertia="4.1533e-06 4.02389e-06 1.2778e-06" />
+                          <joint name="left_wuji_l_thumb_cmc_abd" pos="0 0 0" axis="0 1 0" range="-1.484 0.698" actuatorfrcrange="-0.6 0.6" armature="0.0005" />
+                          <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="left_wuji_l_thumb_proximal_abd" material="left_wuji_metal_silver" />
+                          <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_thumb_proximal_abd" group="3" />
+                          <body name="left_wuji_l_thumb_middle" pos="-4.20091e-05 2.67627e-05 -0.0324956" quat="0.959136 0.012206 0.0418768 -0.279563" gravcomp="1">
+                            <inertial pos="3.99334e-05 4.24938e-09 -0.0174991" quat="0.999796 2.12507e-06 0.0201841 6.52671e-05" mass="0.0381" diaginertia="6.39541e-06 6.36e-06 1.2815e-06" />
+                            <joint name="left_wuji_l_thumb_mcp" pos="0 0 0" axis="-1 0 0" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" />
+                            <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="left_wuji_l_thumb_middle" material="left_wuji_metal_silver" />
+                            <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_thumb_middle" group="3" />
+                            <body name="left_wuji_l_thumb_distal" pos="5e-05 0 -0.035" gravcomp="1">
+                              <inertial pos="0.000924917420964 0.00340721139366 -0.00899801926006" mass="0.0057" quat="-0.14771792 0.70763237 0.68951637 0.04475523" diaginertia="6.48867552e-07 5.49639469e-07 1.84352532e-07" />
+                              <joint name="left_wuji_l_thumb_ip" pos="0 0 0" axis="-1 0 0" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" />
+                              <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="left_wuji_l_thumb_distal" material="left_wuji_metal_silver" />
+                              <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_thumb_distal" group="3" />
+                              <body name="left_wuji_l_thumb_tip_sensor_frame" pos="0 0 0" gravcomp="1">
+                                <inertial pos="4.48193824504e-06 -0.00146055690403 -0.0167775670121" mass="0.006" quat="0.69860356 0.11231822 0.11402566 -0.69737783" diaginertia="3.78780522e-07 3.03765812e-07 2.24579961e-07" />
+                                <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0 0 0 1" mesh="left_wuji_l_thumb_tip_sensor_frame" material="left_wuji_sensor_pad" />
+                                <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_thumb_tip_sensor_frame" group="3" />
+                              </body>
+                              <site name="left_wuji_l_thumb_tip" pos="0.000441885683058085 0.00147203036358472 -0.0298671735300184" group="3" size="0.002" rgba="1 0 0 1" />
+                            </body>
+                          </body>
+                        </body>
+                      </body>
+                      <body name="left_wuji_l_index_finger_proximal" pos="0.0249176878 0.00302554711 -0.0692017915" quat="0.99501199 0.0171757916 -0.0855119248 -0.0484132518" gravcomp="1">
+                        <inertial pos="0.000867682 0.00162696 -0.00715622" quat="0.97773 0.0861216 0.159194 0.106229" mass="0.0116" diaginertia="9.41146e-07 8.91019e-07 7.2808e-07" />
+                        <joint name="left_wuji_l_index_finger_mcp_flex" pos="0 0 0" axis="-1 0 0" range="-1.047 1.57" actuatorfrcrange="-2 2" armature="0.0005" />
+                        <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="left_wuji_l_index_finger_proximal" material="left_wuji_metal_silver" />
+                        <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_index_finger_proximal" group="3" />
+                        <body name="left_wuji_l_index_finger_proximal_abd" pos="0 0.0012 -0.0145" gravcomp="1">
+                          <inertial pos="8.23908e-08 -1.25842e-07 -0.0187998" quat="0.965607 1.7288e-05 -2.73341e-06 0.260006" mass="0.0339" diaginertia="7.01477e-06 7.01412e-06 9.14585e-07" />
+                          <joint name="left_wuji_l_index_finger_mcp_abd" pos="0 0 0" axis="0 1 0" range="-0.698 0.698" actuatorfrcrange="-0.2 0.2" />
+                          <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="left_wuji_l_index_finger_proximal_abd" material="left_wuji_metal_silver" />
+                          <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_index_finger_proximal_abd" group="3" />
+                          <body name="left_wuji_l_index_finger_middle" pos="0 0 -0.0376" gravcomp="1">
+                            <inertial pos="1.4272e-07 0.000247724 -0.0190365" quat="0.707335 -0.0108028 0.0107866 0.706713" mass="0.0212" diaginertia="2.47796e-06 2.40526e-06 6.52493e-07" />
+                            <joint name="left_wuji_l_index_finger_pip" pos="0 0 0" axis="-1 0 0" range="-1.047 2.094" actuatorfrcrange="-0.3 0.3" />
+                            <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="left_wuji_l_index_finger_middle" material="left_wuji_metal_silver" />
+                            <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_index_finger_middle" group="3" />
+                            <body name="left_wuji_l_index_finger_distal" pos="0 0 -0.0295" gravcomp="1">
+                              <inertial pos="4.36334780331e-05 0.00274527236501 -0.00718944958015" mass="0.0049" quat="-0.09990789 0.69997418 0.69909086 0.10642617" diaginertia="4.62760486e-07 3.64188686e-07 1.75920114e-07" />
+                              <joint name="left_wuji_l_index_finger_dip" pos="0 0 0" axis="-1 0 0" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" />
+                              <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="left_wuji_l_index_finger_distal" material="left_wuji_metal_silver" />
+                              <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_index_finger_distal" group="3" />
+                              <body name="left_wuji_l_index_finger_tip_sensor_frame" pos="0 0 0" gravcomp="1">
+                                <inertial pos="1.03984807133e-06 -0.00116186555165 -0.0149688413653" mass="0.0029" quat="0.14842959 -0.69129693 0.69141198 0.14841391" diaginertia="1.17274461e-07 9.67783228e-08 6.30959730e-08" />
+                                <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0 0 0 1" mesh="left_wuji_l_index_finger_tip_sensor_frame" material="left_wuji_sensor_pad" />
+                                <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_index_finger_tip_sensor_frame" group="3" />
+                              </body>
+                              <site name="left_wuji_l_index_finger_tip" pos="-3.35365900396567E-05 -0.000137600691732409 -0.0245946067668388" group="3" size="0.002" rgba="1 0 0 1" />
+                            </body>
+                          </body>
+                        </body>
+                      </body>
+                      <body name="left_wuji_l_middle_finger_proximal" pos="0.00334794646 0.0080030447 -0.0738434915" quat="0.999799104 0.0169471892 -0.0106885627 0.000547001597" gravcomp="1">
+                        <inertial pos="0.000867682 0.00162696 -0.00715622" quat="0.97773 0.0861216 0.159194 0.106229" mass="0.0116" diaginertia="9.41146e-07 8.91019e-07 7.2808e-07" />
+                        <joint name="left_wuji_l_middle_finger_mcp_flex" pos="0 0 0" axis="-1 0 0" range="-1.047 1.57" actuatorfrcrange="-2 2" armature="0.0005" />
+                        <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="left_wuji_l_middle_finger_proximal" material="left_wuji_metal_silver" />
+                        <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_middle_finger_proximal" group="3" />
+                        <body name="left_wuji_l_middle_finger_proximal_abd" pos="0 0.0012 -0.0145" gravcomp="1">
+                          <inertial pos="8.23908e-08 -1.25842e-07 -0.0187998" quat="0.965607 1.7288e-05 -2.73341e-06 0.260006" mass="0.0339" diaginertia="7.01477e-06 7.01412e-06 9.14585e-07" />
+                          <joint name="left_wuji_l_middle_finger_mcp_abd" pos="0 0 0" axis="0 1 0" range="-0.698 0.698" actuatorfrcrange="-0.2 0.2" />
+                          <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="left_wuji_l_middle_finger_proximal_abd" material="left_wuji_metal_silver" />
+                          <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_middle_finger_proximal_abd" group="3" />
+                          <body name="left_wuji_l_middle_finger_middle" pos="0 0 -0.0376" gravcomp="1">
+                            <inertial pos="1.4272e-07 0.000247724 -0.0190365" quat="0.707335 -0.0108028 0.0107866 0.706713" mass="0.0212" diaginertia="2.47796e-06 2.40526e-06 6.52493e-07" />
+                            <joint name="left_wuji_l_middle_finger_pip" pos="0 0 0" axis="-1 0 0" range="-1.047 2.094" actuatorfrcrange="-0.3 0.3" />
+                            <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="left_wuji_l_middle_finger_middle" material="left_wuji_metal_silver" />
+                            <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_middle_finger_middle" group="3" />
+                            <body name="left_wuji_l_middle_finger_distal" pos="0 0 -0.0295" gravcomp="1">
+                              <inertial pos="4.36334780331e-05 0.00274527236501 -0.00718944958015" mass="0.0049" quat="-0.09990789 0.69997418 0.69909086 0.10642617" diaginertia="4.62760486e-07 3.64188686e-07 1.75920114e-07" />
+                              <joint name="left_wuji_l_middle_finger_dip" pos="0 0 0" axis="-1 0 0" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" />
+                              <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="left_wuji_l_middle_finger_distal" material="left_wuji_metal_silver" />
+                              <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_middle_finger_distal" group="3" />
+                              <body name="left_wuji_l_middle_finger_tip_sensor_frame" pos="0 0 0" gravcomp="1">
+                                <inertial pos="1.03984807133e-06 -0.00116186555165 -0.0149688413653" mass="0.0029" quat="0.14842959 -0.69129693 0.69141198 0.14841391" diaginertia="1.17274461e-07 9.67783228e-08 6.30959730e-08" />
+                                <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0 0 0 1" mesh="left_wuji_l_middle_finger_tip_sensor_frame" material="left_wuji_sensor_pad" />
+                                <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_middle_finger_tip_sensor_frame" group="3" />
+                              </body>
+                              <site name="left_wuji_l_middle_finger_tip" pos="-3.35365900397677E-05 -0.000137600691732465 -0.0245946067668388" group="3" size="0.002" rgba="1 0 0 1" />
+                            </body>
+                          </body>
+                        </body>
+                      </body>
+                      <body name="left_wuji_l_ring_finger_proximal" pos="-0.0176131493 0.00529263223 -0.0660037915" quat="0.997917028 0.00534081375 0.0548241602 0.0335766623" gravcomp="1">
+                        <inertial pos="0.000867682 0.00162696 -0.00715622" quat="0.97773 0.0861216 0.159194 0.106229" mass="0.0116" diaginertia="9.41146e-07 8.91019e-07 7.2808e-07" />
+                        <joint name="left_wuji_l_ring_finger_mcp_flex" pos="0 0 0" axis="-1 0 0" range="-1.047 1.57" actuatorfrcrange="-2 2" armature="0.0005" />
+                        <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="left_wuji_l_ring_finger_proximal" material="left_wuji_metal_silver" />
+                        <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_ring_finger_proximal" group="3" />
+                        <body name="left_wuji_l_ring_finger_proximal_abd" pos="0 0.0012 -0.0145" gravcomp="1">
+                          <inertial pos="8.23908e-08 -1.25842e-07 -0.0187998" quat="0.965607 1.7288e-05 -2.73341e-06 0.260006" mass="0.0339" diaginertia="7.01477e-06 7.01412e-06 9.14585e-07" />
+                          <joint name="left_wuji_l_ring_finger_mcp_abd" pos="0 0 0" axis="0 1 0" range="-0.698 0.698" actuatorfrcrange="-0.2 0.2" />
+                          <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="left_wuji_l_ring_finger_proximal_abd" material="left_wuji_metal_silver" />
+                          <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_ring_finger_proximal_abd" group="3" />
+                          <body name="left_wuji_l_ring_finger_middle" pos="0 0 -0.0376" gravcomp="1">
+                            <inertial pos="1.4272e-07 0.000247724 -0.0190365" quat="0.707335 -0.0108028 0.0107866 0.706713" mass="0.0212" diaginertia="2.47796e-06 2.40526e-06 6.52493e-07" />
+                            <joint name="left_wuji_l_ring_finger_pip" pos="0 0 0" axis="-1 0 0" range="-1.047 2.094" actuatorfrcrange="-0.3 0.3" />
+                            <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="left_wuji_l_ring_finger_middle" material="left_wuji_metal_silver" />
+                            <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_ring_finger_middle" group="3" />
+                            <body name="left_wuji_l_ring_finger_distal" pos="0 0 -0.0295" gravcomp="1">
+                              <inertial pos="4.36334772209e-05 0.0027452723656 -0.00718944958197" mass="0.0049" quat="-0.09990789 0.69997418 0.69909086 0.10642617" diaginertia="4.62760486e-07 3.64188686e-07 1.75920114e-07" />
+                              <joint name="left_wuji_l_ring_finger_dip" pos="0 0 0" axis="-1 0 0" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" />
+                              <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="left_wuji_l_ring_finger_distal" material="left_wuji_metal_silver" />
+                              <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_ring_finger_distal" group="3" />
+                              <body name="left_wuji_l_ring_finger_tip_sensor_frame" pos="0 0 0" gravcomp="1">
+                                <inertial pos="1.03986224821e-06 -0.00116186555187 -0.014968841365" mass="0.0029" quat="0.14842959 -0.69129692 0.69141198 0.14841390" diaginertia="1.17274461e-07 9.67783228e-08 6.30959731e-08" />
+                                <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0 0 0 1" mesh="left_wuji_l_ring_finger_tip_sensor_frame" material="left_wuji_sensor_pad" />
+                                <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_ring_finger_tip_sensor_frame" group="3" />
+                              </body>
+                              <site name="left_wuji_l_ring_finger_tip" pos="-3.35365634959658E-05 -0.000137600691743345 -0.024594606766875" group="3" size="0.002" rgba="1 0 0 1" />
+                            </body>
+                          </body>
+                        </body>
+                      </body>
+                      <body name="left_wuji_l_pinky_proximal" pos="-0.0355381699 0.000433168365 -0.0564762915" quat="0.991883522 0.00528714195 0.10874505 0.0656783067" gravcomp="1">
+                        <inertial pos="0.000882017 0.0016363 -0.00715363" quat="0.977396 0.0868712 0.158158 0.110164" mass="0.0116" diaginertia="9.42399e-07 8.91189e-07 7.27819e-07" />
+                        <joint name="left_wuji_l_pinky_mcp_flex" pos="0 0 0" axis="-1 0 0" range="-1.047 1.57" actuatorfrcrange="-2 2" armature="0.0005" />
+                        <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="left_wuji_l_pinky_proximal" material="left_wuji_metal_silver" />
+                        <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_pinky_proximal" group="3" />
+                        <body name="left_wuji_l_pinky_proximal_abd" pos="0 0.0012 -0.0145" gravcomp="1">
+                          <inertial pos="1.15975e-06 4.56539e-07 -0.0167852" quat="0.775302 2.7452e-05 -5.18001e-06 0.631591" mass="0.0304" diaginertia="5.37984e-06 5.37905e-06 8.17725e-07" />
+                          <joint name="left_wuji_l_pinky_mcp_abd" pos="0 0 0" axis="0 1 0" range="-0.698 0.698" actuatorfrcrange="-0.2 0.2" />
+                          <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="left_wuji_l_pinky_proximal_abd" material="left_wuji_metal_silver" />
+                          <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_pinky_proximal_abd" group="3" />
+                          <body name="left_wuji_l_pinky_middle" pos="0 0 -0.0336" gravcomp="1">
+                            <inertial pos="-2.8724e-08 0.000264301 -0.0178856" quat="0.707256 -0.0112957 0.0112711 0.706777" mass="0.0188" diaginertia="2.05981e-06 1.98682e-06 5.85023e-07" />
+                            <joint name="left_wuji_l_pinky_pip" pos="0 0 0" axis="-1 0 0" range="-1.047 2.094" actuatorfrcrange="-0.3 0.3" />
+                            <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="left_wuji_l_pinky_middle" material="left_wuji_metal_silver" />
+                            <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_pinky_middle" group="3" />
+                            <body name="left_wuji_l_pinky_distal" pos="0 0 -0.0275" gravcomp="1">
+                              <inertial pos="4.36334565549e-05 0.00292928834431 -0.00711645821091" mass="0.0049" quat="-0.10890260 0.69863128 0.69766419 0.11540898" diaginertia="4.62760490e-07 3.64188690e-07 1.75920113e-07" />
+                              <joint name="left_wuji_l_pinky_dip" pos="0 0 0" axis="-1 0 0" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" />
+                              <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="left_wuji_l_pinky_distal" material="left_wuji_metal_silver" />
+                              <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_pinky_distal" group="3" />
+                              <body name="left_wuji_l_pinky_tip_sensor_frame" pos="0 0 0" gravcomp="1">
+                                <inertial pos="1.0398450674e-06 -0.00077645839296 -0.014993773827" mass="0.0029" quat="0.15730868 -0.68933067 0.68944591 0.15729447" diaginertia="1.17274461e-07 9.67783235e-08 6.30959734e-08" />
+                                <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0 0 0 1" mesh="left_wuji_l_pinky_tip_sensor_frame" material="left_wuji_sensor_pad" />
+                                <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="left_wuji_l_pinky_tip_sensor_frame" group="3" />
+                              </body>
+                              <site name="left_wuji_l_pinky_tip" pos="-3.35366128460107E-05 0.000495057777001429 -0.0245900088198784" group="3" size="0.002" rgba="1 0 0 1" />
+                            </body>
+                          </body>
+                        </body>
+                      </body>
+                      <site name="left_wuji_l_wrist_imu_frame" pos="-0.0128367 0.00768247 -0.0309845" quat="0.4033462967 0.56372615048 -0.442106809079 0.569268092879" group="4" size="0.002" rgba="0 1 0 1" />
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+    <body name="right_base_link" pos="0.3 -0.45 0.765" quat=".7071067811865476 0 0 .7071067811865476" gravcomp="1">
+      <inertial pos="-3.0001e-05 3.0589e-05 0.027324" mass="0.43995" diaginertia="0.00017 0.00017 0.00016" />
+      <geom type="mesh" mesh="right_base_link" />
+      <body name="right_link1" pos="0 0 0.0605" gravcomp="1">
+        <inertial pos="0.0054231 -0.0080289 0.017086" quat="0.653281 0.653281 -0.270598 0.270598" mass="0.066982" diaginertia="9e-05 7e-05 3e-05" />
+        <joint name="right_joint1" pos="0 0 0" axis="0 0 1" range="-10 10" actuatorfrcrange="-100 100" armature=".01" damping="40" />
+        <geom type="mesh" mesh="right_link1" />
+        <body name="right_link2" pos="0.02 0 0.04" gravcomp="1">
+          <inertial pos="-0.13237 0.0020852 0.00010549" quat="7.64729e-05 0.706196 -0.000379919 0.708016" mass="1.0795" diaginertia="0.0160501 0.01599 0.000509891" />
+          <joint name="right_joint2" pos="0 0 0" axis="0 1 0" range="-10 10" actuatorfrcrange="-100 100" armature=".01" damping="40" />
+          <geom type="mesh" mesh="right_link2" />
+          <body name="right_link3" pos="-0.264 0 0" quat="-3.67321e-06 1 0 0" gravcomp="1">
+            <inertial pos="0.18531 0.00068376 -0.051638" quat="0.223261 0.638184 0.206685 0.707218" mass="0.54534" diaginertia="0.00424842 0.004221 0.000320578" />
+            <joint name="right_joint3" pos="0 0 0" axis="0 1 0" range="-10 10" actuatorfrcrange="-100 100" armature=".01" damping="40" />
+            <geom type="mesh" mesh="right_link3" />
+            <body name="right_link4" pos="0.245 0 -0.056" gravcomp="1">
+              <inertial pos="0.040231 0.0044807 -0.035335" quat="0.911288 -0.0751532 0.308689 -0.261949" mass="0.11714" diaginertia="0.000275643 0.00021286 7.14977e-05" />
+              <joint name="right_joint4" pos="0 0 0" axis="0 1 0" range="-10 10" actuatorfrcrange="-100 100" armature=".01" damping="40" />
+              <geom type="mesh" mesh="right_link4" />
+              <body name="right_link5" pos="0.06775 0.0005 -0.0865" gravcomp="1">
+                <inertial pos="0.003612 -1.5455e-05 0.055214" quat="0.998188 0 -0.0601752 0" mass="0.63488" diaginertia="0.000838471 0.00082 0.000251529" />
+                <joint name="right_joint5" pos="0 0 0" axis="0 0 1" range="-10 10" actuatorfrcrange="-100 100" armature=".01" damping="40" />
+                <geom type="mesh" mesh="right_link5" />
+                <body name="right_link6" pos="0.02895 0 0.0865" quat="-3.67321e-06 -1 0 0" gravcomp="1">
+                  <inertial pos="0.041697 2.4368e-05 0.00014464" quat="0.5 0.5 -0.5 0.5" mass="0.44089" diaginertia="0.0005 0.00038 0.00028" />
+                  <joint name="right_joint6" pos="0 0 0" axis="1 0 0" range="-3.14 3.14" actuatorfrcrange="-100 100" armature=".01" damping="40" />
+                  <geom type="mesh" mesh="right_link6" />
+                  <body name="right_wuji_r_mount" pos="0.086 0 0" quat="0.5 -0.5 -0.5 0.5" childclass="right_wuji_defaults" gravcomp="1">
+                    <inertial pos="-0.00285188763664 -0.00108477074107 -0.0169638064253" mass="0.069" quat="-0.51824367 -0.18112723 0.83364115 0.06048850" diaginertia="2.60454216e-05 2.50847602e-05 1.69268901e-05" />
+                    <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0 0 0 1" mesh="right_wuji_r_mount" material="right_wuji_matte_black" />
+                    <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_mount" group="3" />
+                    <body name="right_wuji_r_wrist" pos="0.00300045189842 0 -0.0284982808512" quat="1 0 0 8.16917923e-06" gravcomp="1">
+                      <inertial pos="-0.00231824201092 -0.00322567762473 -0.0364213137879" mass="0.2323" quat="0.15435199 0.68484647 0.70651510 0.08942707" diaginertia="1.49949649e-04 9.35604148e-05 7.76712309e-05" />
+                      <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0 0 0 1" mesh="right_wuji_r_wrist" material="right_wuji_matte_black" />
+                      <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_wrist" group="3" />
+                      <body name="right_wuji_r_thumb_proximal" pos="0.017734386 0.00843768025 -0.0158922191" quat="0.617674343 -0.0652633672 -0.730220488 0.284599962" gravcomp="1">
+                        <inertial pos="-0.000478066 -0.000999253 -0.00724417" quat="0.963902 0.0811411 -0.213839 0.136316" mass="0.011" diaginertia="8.28158e-07 7.73456e-07 6.26375e-07" />
+                        <joint name="right_wuji_r_thumb_cmc_flex" pos="0 0 0" axis="1 0 0" range="-1.187 1.291" actuatorfrcrange="-0.6 0.6" armature="0.0005" />
+                        <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="right_wuji_r_thumb_proximal" material="right_wuji_metal_silver" />
+                        <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_thumb_proximal" group="3" />
+                        <body name="right_wuji_r_thumb_proximal_abd" pos="0.000247878 -0.000536583 -0.0147535" quat="0.934711 0.0919298 0.342518 -0.023367" gravcomp="1">
+                          <inertial pos="-0.000160556 -0.000312098 -0.0130905" quat="0.502713 0.017703 0.00532854 0.864256" mass="0.0336" diaginertia="4.15346e-06 4.02386e-06 1.27783e-06" />
+                          <joint name="right_wuji_r_thumb_cmc_abd" pos="0 0 0" axis="0 1 0" range="-1.484 0.698" actuatorfrcrange="-0.6 0.6" armature="0.0005" />
+                          <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="right_wuji_r_thumb_proximal_abd" material="right_wuji_metal_silver" />
+                          <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_thumb_proximal_abd" group="3" />
+                          <body name="right_wuji_r_thumb_middle" pos="-4.20091e-05 -2.67627e-05 -0.0324956" quat="0.959136 -0.012206 0.0418768 0.279563" gravcomp="1">
+                            <inertial pos="3.99291e-05 8.73848e-09 -0.0174991" quat="0.999796 -1.35671e-06 0.0201841 2.73896e-08" mass="0.0381" diaginertia="6.39541e-06 6.36e-06 1.2815e-06" />
+                            <joint name="right_wuji_r_thumb_mcp" pos="0 0 0" axis="1 0 0" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" />
+                            <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="right_wuji_r_thumb_middle" material="right_wuji_metal_silver" />
+                            <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_thumb_middle" group="3" />
+                            <body name="right_wuji_r_thumb_distal" pos="5e-05 0 -0.035" gravcomp="1">
+                              <inertial pos="0.000925083481745 -0.0034077549918 -0.00899852843724" mass="0.0057" quat="0.04474430 0.68953158 0.70761801 -0.14771902" diaginertia="6.48856661e-07 5.49637889e-07 1.84347887e-07" />
+                              <joint name="right_wuji_r_thumb_ip" pos="0 0 0" axis="1 0 0" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" />
+                              <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="right_wuji_r_thumb_distal" material="right_wuji_metal_silver" />
+                              <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_thumb_distal" group="3" />
+                              <body name="right_wuji_r_thumb_tip_sensor_frame" pos="0 0 0" gravcomp="1">
+                                <inertial pos="4.02788214701e-06 0.00146056672444 -0.0167777201845" mass="0.006" quat="0.11224585 0.69859088 0.69739025 -0.11409861" diaginertia="3.78766017e-07 3.03770810e-07 2.24575266e-07" />
+                                <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0 0 0 1" mesh="right_wuji_r_thumb_tip_sensor_frame" material="right_wuji_sensor_pad" />
+                                <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_thumb_tip_sensor_frame" group="3" />
+                              </body>
+                              <site name="right_wuji_r_thumb_tip" pos="0.000441885683057919 -0.00147203036358468 -0.0298671735300184" group="3" size="0.002" rgba="1 0 0 1" />
+                            </body>
+                          </body>
+                        </body>
+                      </body>
+                      <body name="right_wuji_r_index_finger_proximal" pos="0.0249178987 -0.00302554712 -0.0692050191" quat="0.99501199 -0.0171757916 -0.0855119248 0.0484132518" gravcomp="1">
+                        <inertial pos="0.000867834 -0.00162683 -0.00715627" quat="0.977731 -0.0861288 0.159189 -0.106221" mass="0.0116" diaginertia="9.41143e-07 8.91028e-07 7.28081e-07" />
+                        <joint name="right_wuji_r_index_finger_mcp_flex" pos="0 0 0" axis="1 0 0" range="-1.047 1.57" actuatorfrcrange="-2 2" armature="0.0005" />
+                        <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="right_wuji_r_index_finger_proximal" material="right_wuji_metal_silver" />
+                        <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_index_finger_proximal" group="3" />
+                        <body name="right_wuji_r_index_finger_proximal_abd" pos="0 -0.0012 -0.0145" gravcomp="1">
+                          <inertial pos="-1.50525e-07 5.67231e-08 -0.0187995" quat="0.951402 -1.76711e-05 4.20846e-06 0.307951" mass="0.0339" diaginertia="7.0143e-06 7.01376e-06 9.14678e-07" />
+                          <joint name="right_wuji_r_index_finger_mcp_abd" pos="0 0 0" axis="0 1 0" range="-0.698 0.698" actuatorfrcrange="-0.2 0.2" />
+                          <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="right_wuji_r_index_finger_proximal_abd" material="right_wuji_metal_silver" />
+                          <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_index_finger_proximal_abd" group="3" />
+                          <body name="right_wuji_r_index_finger_middle" pos="0 0 -0.0376" gravcomp="1">
+                            <inertial pos="4.21336e-08 -0.000247739 -0.0190362" quat="0.707301 0.0108036 -0.0107874 0.706748" mass="0.0212" diaginertia="2.47796e-06 2.40526e-06 6.52508e-07" />
+                            <joint name="right_wuji_r_index_finger_pip" pos="0 0 0" axis="1 0 0" range="-1.047 2.094" actuatorfrcrange="-0.3 0.3" />
+                            <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="right_wuji_r_index_finger_middle" material="right_wuji_metal_silver" />
+                            <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_index_finger_middle" group="3" />
+                            <body name="right_wuji_r_index_finger_distal" pos="0 0 -0.0295" gravcomp="1">
+                              <inertial pos="4.40720203691e-05 -0.00274488582158 -0.0071887960077" mass="0.0049" quat="0.69998437 -0.09988632 -0.10645299 -0.69907965" diaginertia="4.62765622e-07 3.64186404e-07 1.75928267e-07" />
+                              <joint name="right_wuji_r_index_finger_dip" pos="0 0 0" axis="1 0 0" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" />
+                              <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="right_wuji_r_index_finger_distal" material="right_wuji_metal_silver" />
+                              <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_index_finger_distal" group="3" />
+                              <body name="right_wuji_r_index_finger_tip_sensor_frame" pos="0 0 0" gravcomp="1">
+                                <inertial pos="-1.14914876077e-07 0.00116186637421 -0.0149690623134" mass="0.0029" quat="-0.69130373 0.14844453 0.14838176 0.69140887" diaginertia="1.17280448e-07 9.67777091e-08 6.31005511e-08" />
+                                <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0 0 0 1" mesh="right_wuji_r_index_finger_tip_sensor_frame" material="right_wuji_sensor_pad" />
+                                <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_index_finger_tip_sensor_frame" group="3" />
+                              </body>
+                              <site name="right_wuji_r_index_finger_tip" pos="-3.35365900396289E-05 0.000137600691732409 -0.0245946067668387" group="3" size="0.002" rgba="1 0 0 1" />
+                            </body>
+                          </body>
+                        </body>
+                      </body>
+                      <body name="right_wuji_r_middle_finger_proximal" pos="0.00334815735 -0.0080030447 -0.0738467191" quat="0.999799104 -0.0169471892 -0.0106885627 -0.000547001596" gravcomp="1">
+                        <inertial pos="0.000867834 -0.00162683 -0.00715627" quat="0.977731 -0.0861288 0.159189 -0.106221" mass="0.0116" diaginertia="9.41143e-07 8.91028e-07 7.28081e-07" />
+                        <joint name="right_wuji_r_middle_finger_mcp_flex" pos="0 0 0" axis="1 0 0" range="-1.047 1.57" actuatorfrcrange="-2 2" armature="0.0005" />
+                        <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="right_wuji_r_middle_finger_proximal" material="right_wuji_metal_silver" />
+                        <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_middle_finger_proximal" group="3" />
+                        <body name="right_wuji_r_middle_finger_proximal_abd" pos="0 -0.0012 -0.0145" gravcomp="1">
+                          <inertial pos="-1.50525e-07 5.67231e-08 -0.0187995" quat="0.951402 -1.76711e-05 4.20846e-06 0.307951" mass="0.0339" diaginertia="7.0143e-06 7.01376e-06 9.14678e-07" />
+                          <joint name="right_wuji_r_middle_finger_mcp_abd" pos="0 0 0" axis="0 1 0" range="-0.698 0.698" actuatorfrcrange="-0.2 0.2" />
+                          <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="right_wuji_r_middle_finger_proximal_abd" material="right_wuji_metal_silver" />
+                          <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_middle_finger_proximal_abd" group="3" />
+                          <body name="right_wuji_r_middle_finger_middle" pos="0 0 -0.0376" gravcomp="1">
+                            <inertial pos="4.21336e-08 -0.000247739 -0.0190362" quat="0.707301 0.0108036 -0.0107874 0.706748" mass="0.0212" diaginertia="2.47796e-06 2.40526e-06 6.52508e-07" />
+                            <joint name="right_wuji_r_middle_finger_pip" pos="0 0 0" axis="1 0 0" range="-1.047 2.094" actuatorfrcrange="-0.3 0.3" />
+                            <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="right_wuji_r_middle_finger_middle" material="right_wuji_metal_silver" />
+                            <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_middle_finger_middle" group="3" />
+                            <body name="right_wuji_r_middle_finger_distal" pos="0 0 -0.0295" gravcomp="1">
+                              <inertial pos="4.40720203691e-05 -0.00274488582158 -0.0071887960077" mass="0.0049" quat="0.69998437 -0.09988632 -0.10645299 -0.69907965" diaginertia="4.62765622e-07 3.64186404e-07 1.75928267e-07" />
+                              <joint name="right_wuji_r_middle_finger_dip" pos="0 0 0" axis="1 0 0" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" />
+                              <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="right_wuji_r_middle_finger_distal" material="right_wuji_metal_silver" />
+                              <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_middle_finger_distal" group="3" />
+                              <body name="right_wuji_r_middle_finger_tip_sensor_frame" pos="0 0 0" gravcomp="1">
+                                <inertial pos="-1.14914876077e-07 0.00116186637421 -0.0149690623134" mass="0.0029" quat="-0.69130373 0.14844453 0.14838176 0.69140887" diaginertia="1.17280448e-07 9.67777091e-08 6.31005511e-08" />
+                                <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0 0 0 1" mesh="right_wuji_r_middle_finger_tip_sensor_frame" material="right_wuji_sensor_pad" />
+                                <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_middle_finger_tip_sensor_frame" group="3" />
+                              </body>
+                              <site name="right_wuji_r_middle_finger_tip" pos="-3.35365900395873E-05 0.00013760069173252 -0.0245946067668388" group="3" size="0.002" rgba="1 0 0 1" />
+                            </body>
+                          </body>
+                        </body>
+                      </body>
+                      <body name="right_wuji_r_ring_finger_proximal" pos="-0.0176129384 -0.00529262223 -0.0660070191" quat="0.997917028 -0.00534081375 0.0548241602 -0.0335766623" gravcomp="1">
+                        <inertial pos="0.000867834 -0.00162683 -0.00715627" quat="0.977731 -0.0861288 0.159189 -0.106221" mass="0.0116" diaginertia="9.41143e-07 8.91028e-07 7.28081e-07" />
+                        <joint name="right_wuji_r_ring_finger_mcp_flex" pos="0 0 0" axis="1 0 0" range="-1.047 1.57" actuatorfrcrange="-2 2" armature="0.0005" />
+                        <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="right_wuji_r_ring_finger_proximal" material="right_wuji_metal_silver" />
+                        <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_ring_finger_proximal" group="3" />
+                        <body name="right_wuji_r_ring_finger_proximal_abd" pos="0 -0.0012 -0.0145" gravcomp="1">
+                          <inertial pos="-1.50525e-07 5.67231e-08 -0.0187995" quat="0.951402 -1.76711e-05 4.20846e-06 0.307951" mass="0.0339" diaginertia="7.0143e-06 7.01376e-06 9.14678e-07" />
+                          <joint name="right_wuji_r_ring_finger_mcp_abd" pos="0 0 0" axis="0 1 0" range="-0.698 0.698" actuatorfrcrange="-0.2 0.2" />
+                          <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="right_wuji_r_ring_finger_proximal_abd" material="right_wuji_metal_silver" />
+                          <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_ring_finger_proximal_abd" group="3" />
+                          <body name="right_wuji_r_ring_finger_middle" pos="0 0 -0.0376" gravcomp="1">
+                            <inertial pos="4.21336e-08 -0.000247739 -0.0190362" quat="0.707301 0.0108036 -0.0107874 0.706748" mass="0.0212" diaginertia="2.47796e-06 2.40526e-06 6.52508e-07" />
+                            <joint name="right_wuji_r_ring_finger_pip" pos="0 0 0" axis="1 0 0" range="-1.047 2.094" actuatorfrcrange="-0.3 0.3" />
+                            <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="right_wuji_r_ring_finger_middle" material="right_wuji_metal_silver" />
+                            <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_ring_finger_middle" group="3" />
+                            <body name="right_wuji_r_ring_finger_distal" pos="0 0 -0.0295" gravcomp="1">
+                              <inertial pos="4.40720203691e-05 -0.00274488582158 -0.0071887960077" mass="0.0049" quat="0.69998437 -0.09988632 -0.10645299 -0.69907965" diaginertia="4.62765622e-07 3.64186404e-07 1.75928267e-07" />
+                              <joint name="right_wuji_r_ring_finger_dip" pos="0 0 0" axis="1 0 0" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" />
+                              <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="right_wuji_r_ring_finger_distal" material="right_wuji_metal_silver" />
+                              <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_ring_finger_distal" group="3" />
+                              <body name="right_wuji_r_ring_finger_tip_sensor_frame" pos="0 0 0" gravcomp="1">
+                                <inertial pos="-1.14914876077e-07 0.00116186637421 -0.0149690623134" mass="0.0029" quat="-0.69130373 0.14844453 0.14838176 0.69140887" diaginertia="1.17280448e-07 9.67777091e-08 6.31005511e-08" />
+                                <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0 0 0 1" mesh="right_wuji_r_ring_finger_tip_sensor_frame" material="right_wuji_sensor_pad" />
+                                <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_ring_finger_tip_sensor_frame" group="3" />
+                              </body>
+                              <site name="right_wuji_r_ring_finger_tip" pos="-3.35365900396359E-05 0.000137600691732132 -0.0245946067668389" group="3" size="0.002" rgba="1 0 0 1" />
+                            </body>
+                          </body>
+                        </body>
+                      </body>
+                      <body name="right_wuji_r_pinky_proximal" pos="-0.035537959 -0.000433166368 -0.0564795191" quat="0.991883522 -0.00528714195 0.10874505 -0.0656783067" gravcomp="1">
+                        <inertial pos="0.00088231 -0.00163613 -0.0071537" quat="0.9774 -0.0868828 0.158136 -0.110156" mass="0.0116" diaginertia="9.42422e-07 8.91212e-07 7.27831e-07" />
+                        <joint name="right_wuji_r_pinky_mcp_flex" pos="0 0 0" axis="1 0 0" range="-1.047 1.57" actuatorfrcrange="-2 2" armature="0.0005" />
+                        <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="right_wuji_r_pinky_proximal" material="right_wuji_metal_silver" />
+                        <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_pinky_proximal" group="3" />
+                        <body name="right_wuji_r_pinky_proximal_abd" pos="0 -0.0012 -0.0145" gravcomp="1">
+                          <inertial pos="1.16014e-06 -4.0742e-07 -0.0167849" quat="0.751538 -1.29767e-05 2.7234e-05 0.65969" mass="0.0304" diaginertia="5.3796e-06 5.37871e-06 8.17801e-07" />
+                          <joint name="right_wuji_r_pinky_mcp_abd" pos="0 0 0" axis="0 1 0" range="-0.698 0.698" actuatorfrcrange="-0.2 0.2" />
+                          <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="right_wuji_r_pinky_proximal_abd" material="right_wuji_metal_silver" />
+                          <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_pinky_proximal_abd" group="3" />
+                          <body name="right_wuji_r_pinky_middle" pos="0 0 -0.0336" gravcomp="1">
+                            <inertial pos="-1.2755e-07 -0.000264377 -0.0178858" quat="0.707091 0.0112786 -0.0112871 0.706942" mass="0.0188" diaginertia="2.05984e-06 1.98686e-06 5.84993e-07" />
+                            <joint name="right_wuji_r_pinky_pip" pos="0 0 0" axis="1 0 0" range="-1.047 2.094" actuatorfrcrange="-0.3 0.3" />
+                            <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="right_wuji_r_pinky_middle" material="right_wuji_metal_silver" />
+                            <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_pinky_middle" group="3" />
+                            <body name="right_wuji_r_pinky_distal" pos="0 0 -0.0275" gravcomp="1">
+                              <inertial pos="4.40720189134e-05 -0.00292888510433 -0.00711581475584" mass="0.0049" quat="0.69864175 -0.10888117 -0.11543566 -0.69765264" diaginertia="4.62765623e-07 3.64186406e-07 1.75928266e-07" />
+                              <joint name="right_wuji_r_pinky_dip" pos="0 0 0" axis="1 0 0" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" />
+                              <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0.64 0.66 0.69 1" mesh="right_wuji_r_pinky_distal" material="right_wuji_metal_silver" />
+                              <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_pinky_distal" group="3" />
+                              <body name="right_wuji_r_pinky_tip_sensor_frame" pos="0 0 0" gravcomp="1">
+                                <inertial pos="-1.14918276406e-07 0.000776453523136 -0.0149939947337" mass="0.0029" quat="-0.68933727 0.15732370 0.15726230 0.68944322" diaginertia="1.17280449e-07 9.67777095e-08 6.31005515e-08" />
+                                <geom type="mesh" contype="0" conaffinity="0" group="1" density="0" rgba="0 0 0 1" mesh="right_wuji_r_pinky_tip_sensor_frame" material="right_wuji_sensor_pad" />
+                                <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="right_wuji_r_pinky_tip_sensor_frame" group="3" />
+                              </body>
+                              <site name="right_wuji_r_pinky_tip" pos="-3.35366128460107E-05 -0.000495057777001373 -0.0245900088198785" group="3" size="0.002" rgba="1 0 0 1" />
+                            </body>
+                          </body>
+                        </body>
+                      </body>
+                      <site name="right_wuji_r_wrist_imu_frame" pos="-0.0132113599549392 -0.00915809406261708 -0.0308059477409701" quat="0.558379471863 0.410856944009 -0.574623072008 0.434991105745" group="4" size="0.002" rgba="0 1 0 1" />
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+    <light pos="0 0 2" />
+    <geom name="diagnostic_table" type="box" pos="0.0 -0.05 0.74" quat="1.0 0.0 0.0 0.0" size="0.7 0.55 0.025" friction=".8 .005 .0001" rgba=".5 .5 .5 1" />
+    <light name="proxy_key_light" pos="-0.6 -0.3 2.0" dir="0.3 0.1 -1" directional="true" diffuse="0.9 0.9 0.9" />
+    <light name="proxy_fill_light" pos="0.5 0.2 1.8" dir="-0.2 -0.2 -1" directional="true" diffuse="0.5 0.5 0.5" />
+    <body name="frame" pos="-0.30733900000000003 0.0435293 1.0473759999999999">
+      <inertial pos="0.29 0 0" quat="0.5 0.5 0.5 0.5" mass="7.85398" diaginertia="0.923301 0.764585 0.168533" />
+      <geom size="0.05 0.25" pos="0.6 0 0" type="cylinder" rgba="1 0 0 1" friction="1 0.5 0.01" margin="0.0005" />
+      <geom size="0.05 0.25" pos="-0.02 0 0" type="cylinder" rgba="1 0 0 1" friction="1 0.5 0.01" margin="0.0005" />
+      <site name="S_handle_target" pos="0.75 -0.5 -.18" size="0.025" group="3" />
+      <body name="door" pos="0.29 0 0">
+        <inertial pos="0.0296816 -0.00152345 0" quat="0.701072 0 0 0.713091" mass="2.43455" diaginertia="0.0913751 0.0521615 0.043714" />
+        <joint name="door_hinge" pos="0.31 0 0" axis="0 0 1" range="0 1.57" damping="1" frictionloss="2" limited="true" margin="0.01" armature="0.001" />
+        <geom size="0.2 0.05 0.25" type="box" friction="1 1 1" margin="0.0005" rgba="0.58 0.36 0.22 1" />
+        <geom size="0.05 0.25" pos="0.2 0 0" type="cylinder" friction="1 0.5 0.01" margin="0.0005" rgba="0.58 0.36 0.22 1" />
+        <geom size="0.05 0.25" pos="-0.2 0 0" type="cylinder" friction="1 0.5 0.01" margin="0.0005" rgba="0.58 0.36 0.22 1" />
+        <body name="latch" pos="-0.15 0 -0.025">
+          <inertial pos="-0.017762 0.0138544 0" quat="0.365653 0.605347 -0.36522 0.605365" mass="3.53743" diaginertia="0.0483771 0.0410001 0.0111013" />
+          <joint name="latch" pos="0 0 0" axis="0 1 0" range="0 1.8" frictionloss="5" limited="true" margin="0.01" armature="0.001" damping="0.05" />
+          <geom size="0.05 0.15" quat="0.707388 0.706825 0 0" type="cylinder" friction="1 0.5 0.01" margin="0.0005" rgba="0.68 0.73 0.78 1" />
+          <geom size="0.02 0.1" pos="0.1 -0.15 0" quat="0.707388 0 0.706825 0" type="capsule" friction="1 0.5 0.01" margin="0.0005" rgba="0.68 0.73 0.78 1" />
+          <geom size="0.04 0.07" pos="-0.1 0.1 0" quat="0.707388 0 0.706825 0" type="capsule" friction="1 0.5 0.01" margin="0.0005" rgba="0.68 0.73 0.78 1" />
+          <site name="S_handle" pos="0.15 -0.15 0" size="0.025" group="3" />
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="left_joint1_drive" joint="left_joint1" kp="4400" forcelimited="true" forcerange="-100 100" ctrllimited="true" ctrlrange="-10 10" />
+    <position name="left_joint2_drive" joint="left_joint2" kp="4400" forcelimited="true" forcerange="-100 100" ctrllimited="true" ctrlrange="-10 10" />
+    <position name="left_joint3_drive" joint="left_joint3" kp="4400" forcelimited="true" forcerange="-100 100" ctrllimited="true" ctrlrange="-10 10" />
+    <position name="left_joint4_drive" joint="left_joint4" kp="4400" forcelimited="true" forcerange="-100 100" ctrllimited="true" ctrlrange="-10 10" />
+    <position name="left_joint5_drive" joint="left_joint5" kp="4400" forcelimited="true" forcerange="-100 100" ctrllimited="true" ctrlrange="-10 10" />
+    <position name="left_joint6_drive" joint="left_joint6" kp="4400" forcelimited="true" forcerange="-100 100" ctrllimited="true" ctrlrange="-3.14 3.14" />
+    <position name="left_wuji_l_THJ0" joint="left_wuji_l_thumb_cmc_flex" kp="0.40844710645048043" kv="0.020882010257063675" ctrlrange="-1.187 1.291" forcerange="-0.6 0.6" />
+    <position name="left_wuji_l_THJ1" joint="left_wuji_l_thumb_cmc_abd" kp="0.6858601063643346" kv="0.030610939996373314" ctrlrange="-1.484 0.698" forcerange="-0.6 0.6" />
+    <position name="left_wuji_l_THJ2" joint="left_wuji_l_thumb_mcp" kp="0.2391112196099482" kv="0.010181475050560962" ctrlrange="-1.047 1.57" forcerange="-0.3 0.3" />
+    <position name="left_wuji_l_THJ3" joint="left_wuji_l_thumb_ip" kp="0.20736128319711747" kv="0.00909698844675045" ctrlrange="-1.047 1.57" forcerange="-0.3 0.3" />
+    <position name="left_wuji_l_FFJ0" joint="left_wuji_l_index_finger_mcp_flex" kp="0.37352218155860073" kv="0.01882274330029718" ctrlrange="-1.047 1.57" forcerange="-2 2" />
+    <position name="left_wuji_l_FFJ1" joint="left_wuji_l_index_finger_mcp_abd" kp="0.45592448909027794" kv="0.019798167597016643" ctrlrange="-0.698 0.698" forcerange="-0.2 0.2" />
+    <position name="left_wuji_l_FFJ2" joint="left_wuji_l_index_finger_pip" kp="0.24368366649522863" kv="0.010477031953162727" ctrlrange="-1.047 2.094" forcerange="-0.3 0.3" />
+    <position name="left_wuji_l_FFJ3" joint="left_wuji_l_index_finger_dip" kp="0.18026971340925335" kv="0.008240212147903584" ctrlrange="-1.047 1.57" forcerange="-0.3 0.3" />
+    <position name="left_wuji_l_MFJ0" joint="left_wuji_l_middle_finger_mcp_flex" kp="0.3687093483646485" kv="0.01848622487024593" ctrlrange="-1.047 1.57" forcerange="-2 2" />
+    <position name="left_wuji_l_MFJ1" joint="left_wuji_l_middle_finger_mcp_abd" kp="0.4164253443634641" kv="0.018032947229953678" ctrlrange="-0.698 0.698" forcerange="-0.2 0.2" />
+    <position name="left_wuji_l_MFJ2" joint="left_wuji_l_middle_finger_pip" kp="0.22218607502059182" kv="0.009592200014076666" ctrlrange="-1.047 2.094" forcerange="-0.3 0.3" />
+    <position name="left_wuji_l_MFJ3" joint="left_wuji_l_middle_finger_dip" kp="0.19427606072023446" kv="0.009152994605972402" ctrlrange="-1.047 1.57" forcerange="-0.3 0.3" />
+    <position name="left_wuji_l_RFJ0" joint="left_wuji_l_ring_finger_mcp_flex" kp="0.35718151495111794" kv="0.018376606800780005" ctrlrange="-1.047 1.57" forcerange="-2 2" />
+    <position name="left_wuji_l_RFJ1" joint="left_wuji_l_ring_finger_mcp_abd" kp="0.42977315313086895" kv="0.01867700966212433" ctrlrange="-0.698 0.698" forcerange="-0.2 0.2" />
+    <position name="left_wuji_l_RFJ2" joint="left_wuji_l_ring_finger_pip" kp="0.24930151196247122" kv="0.01059512121009555" ctrlrange="-1.047 2.094" forcerange="-0.3 0.3" />
+    <position name="left_wuji_l_RFJ3" joint="left_wuji_l_ring_finger_dip" kp="0.2285032688178066" kv="0.009917602877441107" ctrlrange="-1.047 1.57" forcerange="-0.3 0.3" />
+    <position name="left_wuji_l_LFJ0" joint="left_wuji_l_pinky_mcp_flex" kp="0.3655325975433942" kv="0.018616960278988272" ctrlrange="-1.047 1.57" forcerange="-2 2" />
+    <position name="left_wuji_l_LFJ1" joint="left_wuji_l_pinky_mcp_abd" kp="0.41393113081120425" kv="0.018732177029667153" ctrlrange="-0.698 0.698" forcerange="-0.2 0.2" />
+    <position name="left_wuji_l_LFJ2" joint="left_wuji_l_pinky_pip" kp="0.22729367621965954" kv="0.00951005441616486" ctrlrange="-1.047 2.094" forcerange="-0.3 0.3" />
+    <position name="left_wuji_l_LFJ3" joint="left_wuji_l_pinky_dip" kp="0.1964723550341816" kv="0.009017295241756363" ctrlrange="-1.047 1.57" forcerange="-0.3 0.3" />
+    <position name="right_joint1_drive" joint="right_joint1" kp="4400" forcelimited="true" forcerange="-100 100" ctrllimited="true" ctrlrange="-10 10" />
+    <position name="right_joint2_drive" joint="right_joint2" kp="4400" forcelimited="true" forcerange="-100 100" ctrllimited="true" ctrlrange="-10 10" />
+    <position name="right_joint3_drive" joint="right_joint3" kp="4400" forcelimited="true" forcerange="-100 100" ctrllimited="true" ctrlrange="-10 10" />
+    <position name="right_joint4_drive" joint="right_joint4" kp="4400" forcelimited="true" forcerange="-100 100" ctrllimited="true" ctrlrange="-10 10" />
+    <position name="right_joint5_drive" joint="right_joint5" kp="4400" forcelimited="true" forcerange="-100 100" ctrllimited="true" ctrlrange="-10 10" />
+    <position name="right_joint6_drive" joint="right_joint6" kp="4400" forcelimited="true" forcerange="-100 100" ctrllimited="true" ctrlrange="-3.14 3.14" />
+    <position name="right_wuji_r_THJ0" joint="right_wuji_r_thumb_cmc_flex" kp="0.40844710645048043" kv="0.020882010257063675" ctrlrange="-1.187 1.291" forcerange="-0.6 0.6" />
+    <position name="right_wuji_r_THJ1" joint="right_wuji_r_thumb_cmc_abd" kp="0.6858601063643346" kv="0.030610939996373314" ctrlrange="-1.484 0.698" forcerange="-0.6 0.6" />
+    <position name="right_wuji_r_THJ2" joint="right_wuji_r_thumb_mcp" kp="0.2391112196099482" kv="0.010181475050560962" ctrlrange="-1.047 1.57" forcerange="-0.3 0.3" />
+    <position name="right_wuji_r_THJ3" joint="right_wuji_r_thumb_ip" kp="0.20736128319711747" kv="0.00909698844675045" ctrlrange="-1.047 1.57" forcerange="-0.3 0.3" />
+    <position name="right_wuji_r_FFJ0" joint="right_wuji_r_index_finger_mcp_flex" kp="0.37352218155860073" kv="0.01882274330029718" ctrlrange="-1.047 1.57" forcerange="-2 2" />
+    <position name="right_wuji_r_FFJ1" joint="right_wuji_r_index_finger_mcp_abd" kp="0.45592448909027794" kv="0.019798167597016643" ctrlrange="-0.698 0.698" forcerange="-0.2 0.2" />
+    <position name="right_wuji_r_FFJ2" joint="right_wuji_r_index_finger_pip" kp="0.24368366649522863" kv="0.010477031953162727" ctrlrange="-1.047 2.094" forcerange="-0.3 0.3" />
+    <position name="right_wuji_r_FFJ3" joint="right_wuji_r_index_finger_dip" kp="0.18026971340925335" kv="0.008240212147903584" ctrlrange="-1.047 1.57" forcerange="-0.3 0.3" />
+    <position name="right_wuji_r_MFJ0" joint="right_wuji_r_middle_finger_mcp_flex" kp="0.3687093483646485" kv="0.01848622487024593" ctrlrange="-1.047 1.57" forcerange="-2 2" />
+    <position name="right_wuji_r_MFJ1" joint="right_wuji_r_middle_finger_mcp_abd" kp="0.4164253443634641" kv="0.018032947229953678" ctrlrange="-0.698 0.698" forcerange="-0.2 0.2" />
+    <position name="right_wuji_r_MFJ2" joint="right_wuji_r_middle_finger_pip" kp="0.22218607502059182" kv="0.009592200014076666" ctrlrange="-1.047 2.094" forcerange="-0.3 0.3" />
+    <position name="right_wuji_r_MFJ3" joint="right_wuji_r_middle_finger_dip" kp="0.19427606072023446" kv="0.009152994605972402" ctrlrange="-1.047 1.57" forcerange="-0.3 0.3" />
+    <position name="right_wuji_r_RFJ0" joint="right_wuji_r_ring_finger_mcp_flex" kp="0.35718151495111794" kv="0.018376606800780005" ctrlrange="-1.047 1.57" forcerange="-2 2" />
+    <position name="right_wuji_r_RFJ1" joint="right_wuji_r_ring_finger_mcp_abd" kp="0.42977315313086895" kv="0.01867700966212433" ctrlrange="-0.698 0.698" forcerange="-0.2 0.2" />
+    <position name="right_wuji_r_RFJ2" joint="right_wuji_r_ring_finger_pip" kp="0.24930151196247122" kv="0.01059512121009555" ctrlrange="-1.047 2.094" forcerange="-0.3 0.3" />
+    <position name="right_wuji_r_RFJ3" joint="right_wuji_r_ring_finger_dip" kp="0.2285032688178066" kv="0.009917602877441107" ctrlrange="-1.047 1.57" forcerange="-0.3 0.3" />
+    <position name="right_wuji_r_LFJ0" joint="right_wuji_r_pinky_mcp_flex" kp="0.3655325975433942" kv="0.018616960278988272" ctrlrange="-1.047 1.57" forcerange="-2 2" />
+    <position name="right_wuji_r_LFJ1" joint="right_wuji_r_pinky_mcp_abd" kp="0.41393113081120425" kv="0.018732177029667153" ctrlrange="-0.698 0.698" forcerange="-0.2 0.2" />
+    <position name="right_wuji_r_LFJ2" joint="right_wuji_r_pinky_pip" kp="0.22729367621965954" kv="0.00951005441616486" ctrlrange="-1.047 2.094" forcerange="-0.3 0.3" />
+    <position name="right_wuji_r_LFJ3" joint="right_wuji_r_pinky_dip" kp="0.1964723550341816" kv="0.009017295241756363" ctrlrange="-1.047 1.57" forcerange="-0.3 0.3" />
+  </actuator>
+  <contact>
+    <exclude body1="left_base_link" body2="left_link1" />
+    <exclude body1="left_link1" body2="left_link2" />
+    <exclude body1="left_link2" body2="left_link3" />
+    <exclude body1="left_link3" body2="left_link4" />
+    <exclude body1="left_link4" body2="left_link5" />
+    <exclude body1="left_link5" body2="left_link6" />
+    <exclude body1="right_base_link" body2="right_link1" />
+    <exclude body1="right_link1" body2="right_link2" />
+    <exclude body1="right_link2" body2="right_link3" />
+    <exclude body1="right_link3" body2="right_link4" />
+    <exclude body1="right_link4" body2="right_link5" />
+    <exclude body1="right_link5" body2="right_link6" />
+    <exclude body1="left_wuji_l_thumb_proximal" body2="left_wuji_l_wrist" />
+    <exclude body1="left_wuji_l_thumb_proximal_abd" body2="left_wuji_l_wrist" />
+    <exclude body1="left_wuji_l_index_finger_proximal" body2="left_wuji_l_wrist" />
+    <exclude body1="left_wuji_l_index_finger_proximal_abd" body2="left_wuji_l_wrist" />
+    <exclude body1="left_wuji_l_middle_finger_proximal" body2="left_wuji_l_wrist" />
+    <exclude body1="left_wuji_l_middle_finger_proximal_abd" body2="left_wuji_l_wrist" />
+    <exclude body1="left_wuji_l_ring_finger_proximal" body2="left_wuji_l_wrist" />
+    <exclude body1="left_wuji_l_ring_finger_proximal_abd" body2="left_wuji_l_wrist" />
+    <exclude body1="left_wuji_l_pinky_proximal" body2="left_wuji_l_wrist" />
+    <exclude body1="left_wuji_l_pinky_proximal_abd" body2="left_wuji_l_wrist" />
+    <exclude body1="left_wuji_l_index_finger_distal" body2="left_wuji_l_index_finger_tip_sensor_frame" />
+    <exclude body1="left_wuji_l_middle_finger_distal" body2="left_wuji_l_middle_finger_tip_sensor_frame" />
+    <exclude body1="left_wuji_l_pinky_distal" body2="left_wuji_l_pinky_tip_sensor_frame" />
+    <exclude body1="left_wuji_l_ring_finger_distal" body2="left_wuji_l_ring_finger_tip_sensor_frame" />
+    <exclude body1="left_wuji_l_thumb_distal" body2="left_wuji_l_thumb_tip_sensor_frame" />
+    <exclude body1="right_wuji_r_thumb_proximal" body2="right_wuji_r_wrist" />
+    <exclude body1="right_wuji_r_thumb_proximal_abd" body2="right_wuji_r_wrist" />
+    <exclude body1="right_wuji_r_index_finger_proximal" body2="right_wuji_r_wrist" />
+    <exclude body1="right_wuji_r_index_finger_proximal_abd" body2="right_wuji_r_wrist" />
+    <exclude body1="right_wuji_r_middle_finger_proximal" body2="right_wuji_r_wrist" />
+    <exclude body1="right_wuji_r_middle_finger_proximal_abd" body2="right_wuji_r_wrist" />
+    <exclude body1="right_wuji_r_ring_finger_proximal" body2="right_wuji_r_wrist" />
+    <exclude body1="right_wuji_r_ring_finger_proximal_abd" body2="right_wuji_r_wrist" />
+    <exclude body1="right_wuji_r_pinky_proximal" body2="right_wuji_r_wrist" />
+    <exclude body1="right_wuji_r_pinky_proximal_abd" body2="right_wuji_r_wrist" />
+    <exclude body1="right_wuji_r_index_finger_distal" body2="right_wuji_r_index_finger_tip_sensor_frame" />
+    <exclude body1="right_wuji_r_middle_finger_distal" body2="right_wuji_r_middle_finger_tip_sensor_frame" />
+    <exclude body1="right_wuji_r_pinky_distal" body2="right_wuji_r_pinky_tip_sensor_frame" />
+    <exclude body1="right_wuji_r_ring_finger_distal" body2="right_wuji_r_ring_finger_tip_sensor_frame" />
+    <exclude body1="right_wuji_r_thumb_distal" body2="right_wuji_r_thumb_tip_sensor_frame" />
+  </contact>
+  <default>
+    <default class="left_wuji_defaults">
+      <joint armature="0.0002" damping="0.0" />
+    </default>
+    <default class="right_wuji_defaults">
+      <joint armature="0.0002" damping="0.0" />
+    </default>
+  </default>
+  <sensor>
+    <accelerometer name="left_wuji_l_wrist_imu_acc" site="left_wuji_l_wrist_imu_frame" />
+    <gyro name="left_wuji_l_wrist_imu_gyro" site="left_wuji_l_wrist_imu_frame" />
+    <accelerometer name="right_wuji_r_wrist_imu_acc" site="right_wuji_r_wrist_imu_frame" />
+    <gyro name="right_wuji_r_wrist_imu_gyro" site="right_wuji_r_wrist_imu_frame" />
+  </sensor>
+</mujoco>

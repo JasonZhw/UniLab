@@ -1,0 +1,131 @@
+{
+  "id": "floating_wuji",
+  "label": "Floating Wuji Hand 2.2 (No Arm)",
+  "kind": "wuji",
+  "joints_per_hand": 20,
+  "wrist_dofs": 6,
+  "source_hand_manifest": "asset_manifests/wuji-hand2-2.json",
+  "source_models": {
+    "left": "assets/vendor/wuji/hand2/hand2_2/body/mjcf/left.xml",
+    "right": "assets/vendor/wuji/hand2/hand2_2/body/mjcf/right.xml"
+  },
+  "gravity_compensation": true,
+  "simulation_options": {
+    "integrator": "implicitfast",
+    "cone": "elliptic",
+    "impratio": "10"
+  },
+  "wrist_drive": {
+    "slide_range_m": [-0.8, 0.8],
+    "hinge_range_rad": [-3.14159, 3.14159],
+    "slide_kp": 450.0,
+    "slide_kv": 45.0,
+    "slide_forcerange": [-120.0, 120.0],
+    "hinge_kp": 50.0,
+    "hinge_kv": 5.0,
+    "hinge_forcerange": [-25.0, 25.0]
+  },
+  "canonical_mount": {
+    "comment": "Maps source hand into canonical wrist frame (+X fingers forward, +Z palm normal up, origin at inner palm center)",
+    "right": {
+      "position_m": [-0.066, 0.0, -0.015],
+      "quaternion_wxyz": [-0.5, -0.5, 0.5, 0.5]
+    },
+    "left": {
+      "position_m": [-0.066, 0.0, -0.015],
+      "quaternion_wxyz": [0.5, -0.5, -0.5, 0.5]
+    }
+  },
+  "hands": {
+    "left": {
+      "root": "l_mount",
+      "palm": "l_wrist",
+      "finger_roots": {
+        "thumb": "l_thumb_proximal",
+        "index": "l_index_finger_proximal",
+        "middle": "l_middle_finger_proximal",
+        "ring": "l_ring_finger_proximal",
+        "little": "l_pinky_proximal"
+      },
+      "tip_bodies": {
+        "thumb": "l_thumb_distal",
+        "index": "l_index_finger_distal",
+        "middle": "l_middle_finger_distal",
+        "ring": "l_ring_finger_distal",
+        "little": "l_pinky_distal"
+      },
+      "tip_local_offsets_m": {
+        "thumb": [0.0004, -0.0015, -0.0299],
+        "index": [0.0, 0.0001, -0.0246],
+        "middle": [0.0, 0.0001, -0.0246],
+        "ring": [0.0, 0.0001, -0.0246],
+        "little": [0.0, 0.0001, -0.0246]
+      },
+      "grasp_closure_rad": {
+        "l_thumb_cmc_flex": 0.65,
+        "l_thumb_cmc_abd": -0.55,
+        "l_thumb_mcp": 0.55,
+        "l_thumb_ip": 0.45,
+        "l_index_finger_mcp_flex": 0.78,
+        "l_index_finger_pip": 0.72,
+        "l_index_finger_dip": 0.45,
+        "l_middle_finger_mcp_flex": 0.80,
+        "l_middle_finger_pip": 0.75,
+        "l_middle_finger_dip": 0.45,
+        "l_ring_finger_mcp_flex": 0.78,
+        "l_ring_finger_pip": 0.72,
+        "l_ring_finger_dip": 0.45,
+        "l_pinky_mcp_flex": 0.72,
+        "l_pinky_pip": 0.68,
+        "l_pinky_dip": 0.40
+      }
+    },
+    "right": {
+      "root": "r_mount",
+      "palm": "r_wrist",
+      "finger_roots": {
+        "thumb": "r_thumb_proximal",
+        "index": "r_index_finger_proximal",
+        "middle": "r_middle_finger_proximal",
+        "ring": "r_ring_finger_proximal",
+        "little": "r_pinky_proximal"
+      },
+      "tip_bodies": {
+        "thumb": "r_thumb_distal",
+        "index": "r_index_finger_distal",
+        "middle": "r_middle_finger_distal",
+        "ring": "r_ring_finger_distal",
+        "little": "r_pinky_distal"
+      },
+      "tip_local_offsets_m": {
+        "thumb": [0.0004, -0.0015, -0.0299],
+        "index": [0.0, 0.0001, -0.0246],
+        "middle": [0.0, 0.0001, -0.0246],
+        "ring": [0.0, 0.0001, -0.0246],
+        "little": [0.0, 0.0001, -0.0246]
+      },
+      "grasp_closure_rad": {
+        "r_thumb_cmc_flex": 0.95,
+        "r_thumb_cmc_abd": -0.85,
+        "r_thumb_mcp": 1.25,
+        "r_thumb_ip": 1.0,
+        "r_index_finger_mcp_flex": 1.05,
+        "r_index_finger_pip": 1.25,
+        "r_index_finger_dip": 0.95,
+        "r_middle_finger_mcp_flex": 1.05,
+        "r_middle_finger_pip": 1.25,
+        "r_middle_finger_dip": 0.95,
+        "r_ring_finger_mcp_flex": 1.05,
+        "r_ring_finger_pip": 1.25,
+        "r_ring_finger_dip": 0.95,
+        "r_pinky_mcp_flex": 1.05,
+        "r_pinky_pip": 1.25,
+        "r_pinky_dip": 0.95
+      }
+    }
+  },
+  "limitations": [
+    "6-DOF virtual serial wrist replaces physical manipulator arm inertia and workspace limits",
+    "Canonical wrist frame aligns palm center and normal across heterogeneous hand models"
+  ]
+}

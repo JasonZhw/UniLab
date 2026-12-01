@@ -1,0 +1,124 @@
+{
+  "id": "floating_allegro",
+  "label": "Floating Allegro Hand V3 (No Arm)",
+  "kind": "allegro",
+  "joints_per_hand": 16,
+  "wrist_dofs": 6,
+  "thumb_rest_rad": 0.3,
+  "source_hand_manifest": "asset_manifests/allegro-v3.json",
+  "source_models": {
+    "left": "assets/menagerie/wonik_allegro/left_hand.xml",
+    "right": "assets/menagerie/wonik_allegro/right_hand.xml"
+  },
+  "gravity_compensation": true,
+  "simulation_options": {
+    "integrator": "implicitfast",
+    "cone": "elliptic",
+    "impratio": "10"
+  },
+  "wrist_drive": {
+    "slide_range_m": [-0.8, 0.8],
+    "hinge_range_rad": [-3.14159, 3.14159],
+    "slide_kp": 450.0,
+    "slide_kv": 45.0,
+    "slide_forcerange": [-120.0, 120.0],
+    "hinge_kp": 50.0,
+    "hinge_kv": 5.0,
+    "hinge_forcerange": [-25.0, 25.0]
+  },
+  "canonical_mount": {
+    "comment": "Allegro source palm already uses quat=(0,1,0,1) giving +X fingers forward, +Z palm normal up; shift places inner palm surface center at wrist origin",
+    "right": {
+      "position_m": [0.0475, 0.0, -0.0111],
+      "quaternion_wxyz": [0.0, 0.7071067811865476, 0.0, 0.7071067811865476]
+    },
+    "left": {
+      "position_m": [0.0475, 0.0, -0.0111],
+      "quaternion_wxyz": [0.0, 0.7071067811865476, 0.0, 0.7071067811865476]
+    }
+  },
+  "hands": {
+    "left": {
+      "root": "palm",
+      "palm": "palm",
+      "finger_roots": {
+        "thumb": "th_base",
+        "index": "ff_base",
+        "middle": "mf_base",
+        "ring": "rf_base"
+      },
+      "tip_bodies": {
+        "thumb": "th_tip",
+        "index": "ff_tip",
+        "middle": "mf_tip",
+        "ring": "rf_tip"
+      },
+      "tip_local_offsets_m": {
+        "thumb": [0.0, 0.0, 0.042],
+        "index": [0.0, 0.0, 0.026],
+        "middle": [0.0, 0.0, 0.026],
+        "ring": [0.0, 0.0, 0.026]
+      },
+      "grasp_closure_rad": {
+        "thj0": 1.39,
+        "thj1": 0.35,
+        "thj2": 1.50,
+        "thj3": 1.50,
+        "ffj0": 0.10,
+        "ffj1": 1.45,
+        "ffj2": 1.50,
+        "ffj3": 1.35,
+        "mfj1": 1.45,
+        "mfj2": 1.50,
+        "mfj3": 1.35,
+        "rfj0": -0.10,
+        "rfj1": 1.45,
+        "rfj2": 1.50,
+        "rfj3": 1.35
+      }
+    },
+    "right": {
+      "root": "palm",
+      "palm": "palm",
+      "finger_roots": {
+        "thumb": "th_base",
+        "index": "ff_base",
+        "middle": "mf_base",
+        "ring": "rf_base"
+      },
+      "tip_bodies": {
+        "thumb": "th_tip",
+        "index": "ff_tip",
+        "middle": "mf_tip",
+        "ring": "rf_tip"
+      },
+      "tip_local_offsets_m": {
+        "thumb": [0.0, 0.0, 0.042],
+        "index": [0.0, 0.0, 0.026],
+        "middle": [0.0, 0.0, 0.026],
+        "ring": [0.0, 0.0, 0.026]
+      },
+      "grasp_closure_rad": {
+        "thj0": 1.39,
+        "thj1": 0.35,
+        "thj2": 1.50,
+        "thj3": 1.50,
+        "ffj0": 0.10,
+        "ffj1": 1.45,
+        "ffj2": 1.50,
+        "ffj3": 1.35,
+        "mfj1": 1.45,
+        "mfj2": 1.50,
+        "mfj3": 1.35,
+        "rfj0": -0.10,
+        "rfj1": 1.45,
+        "rfj2": 1.50,
+        "rfj3": 1.35
+      }
+    }
+  },
+  "limitations": [
+    "6-DOF virtual serial wrist replaces physical manipulator arm inertia and workspace limits",
+    "Allegro V3 has 4 fingers (no little finger); canonical wrist frame aligns palm center and normal"
+  ]
+}

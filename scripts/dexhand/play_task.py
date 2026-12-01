@@ -1,0 +1,144 @@
+"""Play a floating dexterous-hand task through UniLab's native playback modes.
+
+Supports UniLab's native desktop ``interactive`` viewer (MuJoCo passive OpenGL
+window via ``PhysicsStateApplier``) and native headless ``record`` mode
+(``unilab.visualization.playback.render_play_mode``). Downstream Viser wrappers
+have been removed.
+"""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+import sys
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+for _p in (REPO_ROOT, REPO_ROOT / "src"):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+import numpy as np
+import torch
+
+from scripts.dexhand.kinematics import available_kinematics_backends
+from scripts.dexhand.floating_benchmark import (
+    FloatingTaskPlaybackSession,
+    build_floating_env_cfg,
+    build_floating_task_scene,
+    load_floating_registry,
+)
+from scripts.dexhand.floating_hand import SUPPORTED_HANDS
+from scripts.dexhand.native_playback import (
+    run_interactive_playback,
+    run_record_playback,
+)
+from scripts.dexhand.physics_backend import (
+    SUPPORTED_PHYSICS_BACKENDS,
+    create_benchmark_env,
+)
+
+
+class InsertionDiagnosticPlaybackSession:
+    """Backward-compatible native playback session for legacy diagnostic scenes."""
+
+    def __init__(self, env, profile, robot):
+        self.env = env
+        self.profile = profile
+        self.robot = robot
+        self.step_count = 0
+        self.joint_index = {name: index for index, name in enumerate(robot["joint_names"])}
+
+    def reset(self):
+        obs, _info = self.env.reset()
+        self.step_count = 0
+        return obs
+
+    def advance(self, controls) -> bool:
+        if not controls.consume_step_permission():
+            return False
+        if self.step_count >= self.profile["steps"]:
+            self.reset()
+            return True
+        self.step_count += 1
+        action = torch.zeros((self.env.num_envs, len(self.joint_index)), device=self.env.device)
+        amplitude = np.sin(np.pi * self.step_count / (self.profile["steps"] + 1)) ** 2
+        for name, offset in self.robot["probe_joint_offsets"].items():
+            action[0, self.joint_index[name]] = offset * amplitude
+        result = self.env.step(action)
+        if result.terminated.any() or result.truncated.any():
+            self.reset()
+        return True
+
+    def physics_state(self):
+        return self.env.get_physics_state_snapshot()
+
+
+def main() -> int:
+    known_tasks = tuple(sorted(load_floating_registry()))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--task", required=True, choices=known_tasks)
+    parser.add_argument("--robot", choices=SUPPORTED_HANDS, default="wuji")
+    parser.add_argument("--sim", choices=SUPPORTED_PHYSICS_BACKENDS, default="mujoco")
+    parser.add_argument("--kinematics", choices=available_kinematics_backends(), default="mujoco_dls")
+    parser.add_argument(
+        "--render-mode",
+        choices=("interactive", "record"),
+        default="interactive",
+        help="UniLab native desktop viewer ('interactive') or headless MP4 capture ('record')",
+    )
+    parser.add_argument(
+        "--output-video",
+        type=Path,
+        default=None,
+        help="Output MP4 path when --render-mode=record (defaults to runs/<task>_<robot>/preview.mp4)",
+    )
+    parser.add_argument("--steps", type=int, default=None)
+    parser.add_argument("--num-envs", type=int, default=2)
+    parser.add_argument("--speed", type=float, default=1.0)
+    parser.add_argument("--start-paused", action="store_true")
+    args = parser.parse_args()
+
+    scene_xml, scene_receipt = build_floating_task_scene(args.task, args.robot)
+    env_cfg, spec, _contract, _, _ = build_floating_env_cfg(
+        args.task, args.robot, scene_xml=scene_xml, scene_receipt=scene_receipt
+    )
+    env, _backend_report = create_benchmark_env(
+        env_cfg,
+        num_envs=args.num_envs,
+        sim_backend=args.sim,
+    )
+    try:
+        session = FloatingTaskPlaybackSession(
+            env,
+            task_id=args.task,
+            spec=spec,
+            scene_xml=scene_xml,
+            scene_receipt=scene_receipt,
+            kinematics_backend=args.kinematics,
+            max_steps=args.steps,
+        )
+        if args.render_mode == "record":
+            out_video = args.output_video or (
+                REPO_ROOT / f"runs/play_{args.task}_{args.robot}/preview.mp4"
+            )
+            saved = run_record_playback(
+                session,
+                output_video=out_video,
+                num_steps=session.max_steps,
+                camera=spec.get("camera"),
+            )
+            print(f"[record] Saved native UniLab playback video: {saved}")
+        else:
+            run_interactive_playback(
+                session,
+                camera=spec.get("camera"),
+                speed=args.speed,
+                start_paused=args.start_paused,
+            )
+    finally:
+        env.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

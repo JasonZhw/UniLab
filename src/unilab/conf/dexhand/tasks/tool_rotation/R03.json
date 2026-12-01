@@ -1,0 +1,195 @@
+{
+  "schema_version": "0.1",
+  "id": "R03",
+  "category": "tool_rotation",
+  "name": "解锁门闩并开门",
+  "status": "smoke_executed",
+  "intent": "门闩摩擦、偏置转矩和门铰链运动",
+  "source": {
+    "project": "Adroit Door",
+    "kind": "original",
+    "relationship": "原任务候选",
+    "url": "https://robotics.farama.org/envs/adroit_hand/adroit_door/",
+    "revision": "1584a17727f521b2a0225d46048d62bf8efe10f4",
+    "scoring_code_path": "gymnasium_robotics/envs/adroit_hand/adroit_door.py",
+    "repository": "https://github.com/Farama-Foundation/Gymnasium-Robotics",
+    "scoring_code_sha256": "3ed7b9b688015b5e69bef3341a0a1beb8586f158fa3aadf06632bd1e96cfb519"
+  },
+  "original_success": {
+    "description": "门铰链位置>=1.35rad为success；奖励大小不代替此布尔条件",
+    "environment_id": "AdroitHandDoor-v1",
+    "episode_scoring_note": "工程使用终帧原成功判据，并另存过程是否曾成功；不自动复刻任何论文的多episode聚合规则"
+  },
+  "adaptation_protocol": null,
+  "assets": {
+    "provider": "gymnasium-robotics==1.4.1 package envs/assets",
+    "availability": "Adroit Door frame, door and latch source MJCF and defaults pinned; nested mechanism copied into adapted UniLab diagnostic",
+    "license_status": "retain bundled asset-specific license files; not blanket MIT attribution",
+    "manifest": "asset_manifests/R03-adroit-door-mjcf.json"
+  },
+  "embodiment": {
+    "original": "Adroit hand",
+    "target": null,
+    "bimanual": null
+  },
+  "difficulty": {
+    "label": null,
+    "validated": false,
+    "dimensions": [
+      "grasp_tolerance",
+      "load_and_com",
+      "torque",
+      "contact_switching",
+      "bimanual_coordination"
+    ],
+    "proposed_band": "challenging",
+    "proposal_note": "设计阶段假设，仅用于覆盖选择；不是实测排序，也不声称同类中严格递增",
+    "rationale": "门闩与门轴形成顺序约束",
+    "dimension_notes": {
+      "grasp_tolerance": "需要碰到门把手",
+      "load_and_com": "门轴和门闩约束",
+      "torque": "开门方向与解锁运动耦合",
+      "contact_switching": "把手与手指接触随开门变化",
+      "bimanual_coordination": "原Adroit单手"
+    }
+  },
+  "execution": {
+    "entrypoint": "python -m dexbench run --profile profiles/R03-source.json --output runs/<new-run>",
+    "backend": "MuJoCo via Gymnasium Robotics",
+    "controller": "zero/random/replay smoke only; no success baseline"
+  },
+  "smoke_evidence": {
+    "receipt": "docs/evidence/R03-runtime-receipt.json",
+    "runs": [
+      "R03_zero_seed0",
+      "R03_random_seed0",
+      "R03_random_seed1"
+    ],
+    "execution_completed": true,
+    "task_outcomes": "all failure under untrained zero/random controls",
+    "proves_success_baseline": false
+  },
+  "baseline_evidence": null,
+  "related_experiment_ids": [],
+  "unilab": {
+    "integrated": false,
+    "revision": null,
+    "evidence": null
+  },
+  "next_step": "获取或训练可成功的参考控制；如需换手/换后端，新增协议并核对动作与资产表示",
+  "robot_mapping": {
+    "receipt": "docs/evidence/R03-runtime-receipt.json",
+    "mapping_field": "backend.joint_mapping",
+    "action_space_field": "backend.action_shape",
+    "note": "source embodiment mapping, not target-hand retargeting"
+  },
+  "scene_evidence": {
+    "load": "docs/evidence/R03-runtime-receipt.json",
+    "reset": "docs/evidence/test-suite.log; test_all_source_environments_reset_repeatably"
+  },
+  "contact_structure": "hand-handle; latch; door-hinge",
+  "benchmark": {
+    "protocol_version": "0.1-draft",
+    "status": "draft",
+    "scope": "source_terminal_predicate_draft",
+    "provenance": {
+      "source_project": "Adroit Door",
+      "source_url": "https://robotics.farama.org/envs/adroit_hand/adroit_door/",
+      "source_revision": "1584a17727f521b2a0225d46048d62bf8efe10f4",
+      "scoring_code_path": "gymnasium_robotics/envs/adroit_hand/adroit_door.py",
+      "criterion_origin": "source",
+      "episode_protocol": "自拟草案：使用记录的终帧判定；保持/动作顺序仅按本配置；不复刻原框架的完整时序累计得分。timeout_s 和采样间隔为本地测试预算，不是原 benchmark 官方时限",
+      "source_score_reference": {
+        "description": "门铰链位置>=1.35rad为success；奖励大小不代替此布尔条件",
+        "environment_id": "AdroitHandDoor-v1",
+        "episode_scoring_note": "工程使用终帧原成功判据，并另存过程是否曾成功；不自动复刻任何论文的多episode聚合规则"
+      },
+      "source_score_ported": false
+    },
+    "scene": {
+      "objects": [
+        "door",
+        "latch"
+      ],
+      "asset_manifest": "asset_manifests/R03-adroit-door-mjcf.json",
+      "robot_reference": "Adroit hand",
+      "target_robot": null,
+      "initial_state": {
+        "mode": "fixed_diagnostic",
+        "description": "当前 UniLab 诊断固定门框初态，使用源门机构但平移摆放；原环境随机门位置与 Adroit 掌部初态尚未迁入",
+        "layout_ref": "profiles/diagnostic_proxy_scenes.json",
+        "seed": 0,
+        "randomization_enabled": false,
+        "transforms": null
+      },
+      "asset_parameters": "质量、惯量、摩擦、碰撞形状来自固定资产版本；尚未核对的数值不补猜测值"
+    },
+    "episode": {
+      "timeout_s": 60.0,
+      "max_sample_gap_s": 0.1,
+      "source_step_limit": null,
+      "source_step_unit": null
+    },
+    "initial": null,
+    "signals": {
+      "door_hinge_rad": {
+        "type": "number",
+        "unit": "rad",
+        "definition": "原 Adroit 门关节位置 goal_distance；奖励项不能代替成功条件",
+        "origin": "source"
+      }
+    },
+    "success": {
+      "mode": "final",
+      "rule": {
+        "signal": "door_hinge_rad",
+        "op": "ge",
+        "value": 1.35
+      }
+    },
+    "failures": [],
+    "stages": [
+      {
+        "name": "terminal_condition",
+        "rule": {
+          "signal": "door_hinge_rad",
+          "op": "ge",
+          "value": 1.35
+        }
+      }
+    ],
+    "metrics": [
+      {
+        "name": "door_hinge_rad_final",
+        "signal": "door_hinge_rad",
+        "reduce": "final"
+      }
+    ],
+    "physics_observation_requests": {
+      "contact_force_n": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "penetration_m": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "slip_m_s": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "step_time_s": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "note": "这些是采集接口需求，不是已采集数值；吞吐测评另设预热、同步和渲染开关"
+    },
+    "readiness": {
+      "live_adapter_verified": false,
+      "geometry_binding": "pending",
+      "scene_launch_ready": false,
+      "threshold_calibration": "source predicate parameters retained; adapter parity pending"
+    },
+    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败"
+  }
+}

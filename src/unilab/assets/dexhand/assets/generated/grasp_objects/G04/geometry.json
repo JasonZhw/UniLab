@@ -1,0 +1,79 @@
+{
+  "task_id": "G04",
+  "source_revision": "bf65215f844d1fca30750e4cc70d7266650abf0a",
+  "source_files": [
+    {
+      "task_id": "G04",
+      "path": "Objects/043_phillips_screwdriver/usd_decomposition_linux/textured.usd",
+      "url": "https://huggingface.co/datasets/Bench2Dex/Assets/resolve/bf65215f844d1fca30750e4cc70d7266650abf0a/Objects/043_phillips_screwdriver/usd_decomposition_linux/textured.usd",
+      "local_path": "assets/bench2dex/Objects/043_phillips_screwdriver/usd_decomposition_linux/textured.usd",
+      "sha256": "acc758c918bdf929f680c58c5163945ab5cc4d93f35457666329fa3b0d43ba70",
+      "size_bytes": 1153658
+    }
+  ],
+  "source_scale": [
+    1,
+    1,
+    1
+  ],
+  "rotate_x_deg": 0,
+  "collision_kind": "single_convex_hull",
+  "rotation_matrix": [
+    [
+      1.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      1.0,
+      -0.0
+    ],
+    [
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "subtracted_offset_m": [
+    -0.042698001489043236,
+    0.003381500020623207,
+    -0.0003589999978430569
+  ],
+  "bounds_m": [
+    [
+      -0.09742900170385838,
+      -0.053483499214053154,
+      0.0
+    ],
+    [
+      0.09742900170385838,
+      0.053483499214053154,
+      0.03551500040339306
+    ]
+  ],
+  "extents_m": [
+    0.19485800340771675,
+    0.10696699842810631,
+    0.03551500040339306
+  ],
+  "collision_parts": [
+    {
+      "file": "collision_0.stl",
+      "volume_m3": 0.00011326228538925508,
+      "sha256": "0c84502be8340c3dd27947b202df4f0e98748e3746c7868c15f470ea854c96ad"
+    }
+  ],
+  "visual_sha256": "9af94557cdb987395f69dfb7b625c1cce09dd1a6116ed635a1dcedb074957dc7",
+  "limitations": [
+    "Generated convex collision; no equivalence to PhysX decomposition",
+    "Uniform-volume approximate inertia",
+    "Plain colour preview; textures not downloaded"
+  ],
+  "coacd": {
+    "threshold": 0.05,
+    "resolution": 1000,
+    "mcts_iterations": 30,
+    "seed": 0
+  }
+}

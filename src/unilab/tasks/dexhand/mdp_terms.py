@@ -1,0 +1,109 @@
+"""Pure-PyTorch Manager observation and metric terms for dexhand manipulation tasks."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+from typing import Any
+
+import torch
+
+from unilab.tasks.dexhand.asset_hub import resolve_dexhand_asset
+from unilab.tasks.dexhand.insert_geometry import geometry_checks
+
+
+def source_boxes(device: torch.device | str) -> tuple[torch.Tensor, torch.Tensor]:
+    """Load pinned RoboDojo I01 oriented bounding boxes with SHA-256 verification."""
+    manifest_path = resolve_dexhand_asset("asset_manifests/I01-robodojo.json")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    boxes: dict[str, torch.Tensor] = {}
+    for entry in manifest["files"]:
+        if Path(entry["local_path"]).name != "metadata.json":
+            continue
+        path = resolve_dexhand_asset(entry["local_path"])
+        raw = path.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != entry["sha256"]:
+            raise ValueError(f"Source metadata checksum mismatch: {path}")
+        boxes[path.parent.parent.name] = torch.tensor(
+            json.loads(raw)["geometry"]["oriented_bbox"]["vertices"],
+            dtype=torch.float64,
+            device=device,
+        )
+    return boxes["test_tube"], boxes["test_tube_slot"]
+
+
+class ObjectPose:
+    """Device-resident body pose observation term."""
+
+    def __init__(self, cfg: Any, env: Any) -> None:
+        self.entity_name = cfg.params["entity_name"]
+        self.tensor_body_names = tuple(cfg.params["body_names"])
+        if not self.tensor_body_names or len(set(self.tensor_body_names)) != len(
+            self.tensor_body_names
+        ):
+            raise ValueError("Declare nonempty, unique body names")
+
+    def view(self, env: Any) -> Any:
+        return env.scene.read_plan.body_tensor_view(
+            env.scene[self.entity_name], self.tensor_body_names
+        )
+
+    def __call__(self, env: Any, entity_name: str, body_names: Any) -> torch.Tensor:
+        if env.scene.read_plan is None:
+            return torch.zeros((env.num_envs, len(self.tensor_body_names) * 7), device=env.device)
+        state = self.view(env)
+        return torch.cat((state.pos_w, state.quat_w), dim=-1).flatten(start_dim=1)
+
+
+class DexObjectState(ObjectPose):
+    """Full 13-D ``(pos_w, quat_w, lin_vel_w, ang_vel_w)`` per tracked rigid body."""
+
+    def __call__(self, env: Any, entity_name: str, body_names: Any) -> torch.Tensor:
+        if env.scene.read_plan is None:
+            return torch.zeros((env.num_envs, len(self.tensor_body_names) * 13), device=env.device)
+        view = self.view(env)
+        return torch.cat(
+            (view.pos_w, view.quat_w, view.lin_vel_w, view.ang_vel_w), dim=-1
+        ).flatten(start_dim=1)
+
+
+class DexMeanHeight(ObjectPose):
+    """Mean world-Z height metric across tracked object bodies."""
+
+    def __call__(self, env: Any, entity_name: str, body_names: Any) -> torch.Tensor:
+        return self.view(env).pos_w[..., 2].mean(dim=1)
+
+
+class SourceGeometry(ObjectPose):
+    """I01 tube-in-rack tensor geometry observation."""
+
+    def __init__(self, cfg: Any, env: Any) -> None:
+        super().__init__(cfg, env)
+        if self.tensor_body_names != ("tube0", "tube1", "tube2", "slot"):
+            raise ValueError("Source geometry requires tube0, tube1, tube2, slot in order")
+        self.tube_bbox, self.rack_bbox = source_boxes(env.device)
+
+    def checks(self, env: Any) -> torch.Tensor:
+        state = self.view(env)
+        return geometry_checks(state.pos_w, state.quat_w, self.tube_bbox, self.rack_bbox)
+
+    def __call__(self, env: Any, entity_name: str, body_names: Any) -> torch.Tensor:
+        if env.scene.read_plan is None:
+            return torch.zeros((env.num_envs, 9), device=env.device)
+        return self.checks(env).float().flatten(start_dim=1)
+
+
+class SourceGeometryCount(SourceGeometry):
+    def __call__(self, env: Any, entity_name: str, body_names: Any) -> torch.Tensor:
+        return self.checks(env).all(dim=-1).sum(dim=-1).float()
+
+
+__all__ = [
+    "DexMeanHeight",
+    "DexObjectState",
+    "ObjectPose",
+    "SourceGeometry",
+    "SourceGeometryCount",
+    "source_boxes",
+]

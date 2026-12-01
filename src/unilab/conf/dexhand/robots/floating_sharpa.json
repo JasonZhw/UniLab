@@ -1,0 +1,131 @@
+{
+  "id": "floating_sharpa",
+  "label": "Floating Sharpa Wave (No Arm)",
+  "kind": "sharpa",
+  "joints_per_hand": 22,
+  "wrist_dofs": 6,
+  "source_hand_manifest": "asset_manifests/sharpa-wave.json",
+  "source_models": {
+    "left": "assets/vendor/sharpa/wave_01/left_sharpa_wave/left_sharpa_wave_with_flange.xml",
+    "right": "assets/vendor/sharpa/wave_01/right_sharpa_wave/right_sharpa_wave_with_flange.xml"
+  },
+  "gravity_compensation": true,
+  "simulation_options": {
+    "integrator": "implicitfast",
+    "cone": "elliptic",
+    "impratio": "10"
+  },
+  "wrist_drive": {
+    "slide_range_m": [-0.8, 0.8],
+    "hinge_range_rad": [-3.14159, 3.14159],
+    "slide_kp": 450.0,
+    "slide_kv": 45.0,
+    "slide_forcerange": [-120.0, 120.0],
+    "hinge_kp": 50.0,
+    "hinge_kv": 5.0,
+    "hinge_forcerange": [-25.0, 25.0]
+  },
+  "canonical_mount": {
+    "comment": "Maps Sharpa (+Z fingers, +X palm normal) into canonical wrist frame (+X fingers forward, +Z palm normal up, origin at inner palm center)",
+    "right": {
+      "position_m": [-0.075, 0.0, -0.024],
+      "quaternion_wxyz": [0.0, 0.7071067811865476, 0.0, 0.7071067811865476]
+    },
+    "left": {
+      "position_m": [-0.075, 0.0, -0.024],
+      "quaternion_wxyz": [0.0, 0.7071067811865476, 0.0, 0.7071067811865476]
+    }
+  },
+  "hands": {
+    "left": {
+      "root": "left_hand_C_MC",
+      "palm": "left_hand_C_MC",
+      "finger_roots": {
+        "thumb": "left_thumb_CMC_VL",
+        "index": "left_index_MCP_VL",
+        "middle": "left_middle_MCP_VL",
+        "ring": "left_ring_MCP_VL",
+        "little": "left_pinky_MC"
+      },
+      "tip_bodies": {
+        "thumb": "left_thumb_DP",
+        "index": "left_index_DP",
+        "middle": "left_middle_DP",
+        "ring": "left_ring_DP",
+        "little": "left_pinky_DP"
+      },
+      "tip_local_offsets_m": {
+        "thumb": [0.022, 0.0, 0.0],
+        "index": [0.022, 0.0, 0.0],
+        "middle": [0.022, 0.0, 0.0],
+        "ring": [0.022, 0.0, 0.0],
+        "little": [0.022, 0.0, 0.0]
+      },
+      "grasp_closure_rad": {
+        "left_thumb_CMC_FE": 0.90,
+        "left_thumb_MCP_FE": 0.65,
+        "left_thumb_IP": 0.55,
+        "left_index_MCP_FE": 0.85,
+        "left_index_PIP": 0.80,
+        "left_index_DIP": 0.45,
+        "left_middle_MCP_FE": 0.88,
+        "left_middle_PIP": 0.82,
+        "left_middle_DIP": 0.45,
+        "left_ring_MCP_FE": 0.85,
+        "left_ring_PIP": 0.80,
+        "left_ring_DIP": 0.45,
+        "left_pinky_CMC": 0.10,
+        "left_pinky_MCP_FE": 0.80,
+        "left_pinky_PIP": 0.75,
+        "left_pinky_DIP": 0.40
+      }
+    },
+    "right": {
+      "root": "right_hand_C_MC",
+      "palm": "right_hand_C_MC",
+      "finger_roots": {
+        "thumb": "right_thumb_CMC_VL",
+        "index": "right_index_MCP_VL",
+        "middle": "right_middle_MCP_VL",
+        "ring": "right_ring_MCP_VL",
+        "little": "right_pinky_MC"
+      },
+      "tip_bodies": {
+        "thumb": "right_thumb_DP",
+        "index": "right_index_DP",
+        "middle": "right_middle_DP",
+        "ring": "right_ring_DP",
+        "little": "right_pinky_DP"
+      },
+      "tip_local_offsets_m": {
+        "thumb": [0.022, 0.0, 0.0],
+        "index": [0.022, 0.0, 0.0],
+        "middle": [0.022, 0.0, 0.0],
+        "ring": [0.022, 0.0, 0.0],
+        "little": [0.022, 0.0, 0.0]
+      },
+      "grasp_closure_rad": {
+        "right_thumb_CMC_FE": 0.90,
+        "right_thumb_MCP_FE": 0.65,
+        "right_thumb_IP": 0.55,
+        "right_index_MCP_FE": 0.85,
+        "right_index_PIP": 0.80,
+        "right_index_DIP": 0.45,
+        "right_middle_MCP_FE": 0.88,
+        "right_middle_PIP": 0.82,
+        "right_middle_DIP": 0.45,
+        "right_ring_MCP_FE": 0.85,
+        "right_ring_PIP": 0.80,
+        "right_ring_DIP": 0.45,
+        "right_pinky_CMC": 0.10,
+        "right_pinky_MCP_FE": 0.80,
+        "right_pinky_PIP": 0.75,
+        "right_pinky_DIP": 0.40
+      }
+    }
+  },
+  "limitations": [
+    "6-DOF virtual serial wrist replaces physical manipulator arm inertia and workspace limits",
+    "Canonical wrist frame aligns palm center and normal across heterogeneous hand models"
+  ]
+}

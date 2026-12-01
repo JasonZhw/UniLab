@@ -1,0 +1,293 @@
+{
+  "schema_version": "0.1",
+  "id": "M01",
+  "category": "transport",
+  "name": "物体装箱",
+  "status": "source_reviewed",
+  "intent": "抓持、搬运、释放",
+  "source": {
+    "project": "RoboDojo Pack Objects Into Box",
+    "kind": "original",
+    "relationship": "原任务候选",
+    "url": "https://robodojo-benchmark.com/doc/sim-tasks/pack-objects-into-box/",
+    "revision": "f57e1633ffed59761bc8e568cfe7530c4b33381c",
+    "scoring_code_path": "task/RoboDojo/tasks/pack_objects_into_box.py",
+    "repository": "https://github.com/RoboDojo-Benchmark/RoboDojo",
+    "scoring_code_sha256": "84a1cf1dd5e166f36291130f9d8cb5dfe4b3f4732a46674bef6374a7ea2d66be"
+  },
+  "original_success": {
+    "description": "四件物品的功能点进入盒底区域，满足朝向限制，盒子朝向合规且机器人回到初始位置。分段评分10/25/50/100，还检查夹爪打开",
+    "supporting_code": [
+      "env/reward_manager/reward_manager.py",
+      "env/reward_manager/func_parser.py"
+    ],
+    "review_scope": "task-level conditions and key geometric helper semantics; not a simulator validation"
+  },
+  "adaptation_protocol": null,
+  "assets": {
+    "manifest": "asset_manifests/M01-core-robodojo.json",
+    "availability": "10/10 files for five fixed-layout source objects pinned and verified locally; MuJoCo scene uses adapted contacts"
+  },
+  "embodiment": {
+    "original": "dual ARX X5 with grippers (env_cfg/arx_x5.yml -> robot/dual_x5.yml)",
+    "target": null,
+    "bimanual": null
+  },
+  "difficulty": {
+    "label": null,
+    "validated": false,
+    "dimensions": [
+      "grasp_tolerance",
+      "load_and_com",
+      "torque",
+      "contact_switching",
+      "bimanual_coordination"
+    ],
+    "qualitative_rationale": "容器接触、卸载与释放；多物体和朝向要求使它不是单次搬运",
+    "proposed_band": "intermediate",
+    "proposal_note": "设计阶段假设，仅用于覆盖选择；不是实测排序，也不声称同类中严格递增",
+    "rationale": "原任务是多件定向装箱；单件搬运可另拟简化子协议，不能把它当原版低难度任务",
+    "dimension_notes": {
+      "grasp_tolerance": "抓物与放入区域同时约束",
+      "load_and_com": "不同对象质量/重心不同",
+      "torque": "原任务含朝向要求",
+      "contact_switching": "抓取、搬运、释放",
+      "bimanual_coordination": "原平台双臂，可另拟单臂子任务"
+    }
+  },
+  "execution": {
+    "entrypoint": null,
+    "backend": null,
+    "controller": null
+  },
+  "smoke_evidence": null,
+  "baseline_evidence": null,
+  "related_experiment_ids": [],
+  "unilab": {
+    "integrated": false,
+    "revision": null,
+    "evidence": null
+  },
+  "next_step": "对齐原随机 reset、盒底功能点与各物体朝向判据；核对盒体碰撞和锤子非正质量元数据，再加入灵巧手策略与评分信号",
+  "robot_mapping": null,
+  "scene_evidence": null,
+  "contact_structure": "hand-object -> object-container",
+  "benchmark": {
+    "protocol_version": "0.1-draft",
+    "status": "draft",
+    "scope": "source_terminal_predicate_draft",
+    "provenance": {
+      "source_project": "RoboDojo Pack Objects Into Box",
+      "source_url": "https://robodojo-benchmark.com/doc/sim-tasks/pack-objects-into-box/",
+      "source_revision": "f57e1633ffed59761bc8e568cfe7530c4b33381c",
+      "scoring_code_path": "task/RoboDojo/tasks/pack_objects_into_box.py",
+      "criterion_origin": "source",
+      "episode_protocol": "自拟草案：使用记录的终帧判定；保持/动作顺序仅按本配置；不复刻原框架的完整时序累计得分。timeout_s 和采样间隔为本地测试预算，不是原 benchmark 官方时限",
+      "source_score_reference": {
+        "description": "四件物品的功能点进入盒底区域，满足朝向限制，盒子朝向合规且机器人回到初始位置。分段评分10/25/50/100，还检查夹爪打开",
+        "supporting_code": [
+          "env/reward_manager/reward_manager.py",
+          "env/reward_manager/func_parser.py"
+        ],
+        "review_scope": "task-level conditions and key geometric helper semantics; not a simulator validation"
+      },
+      "source_score_ported": false
+    },
+    "scene": {
+      "objects": [
+        "car",
+        "electric_toothbrush",
+        "hammer",
+        "shoe",
+        "box"
+      ],
+      "asset_manifest": "asset_manifests/M01-core-robodojo.json",
+      "robot_reference": "dual ARX X5 with grippers (env_cfg/arx_x5.yml -> robot/dual_x5.yml)",
+      "target_robot": null,
+      "initial_state": {
+        "mode": "source_reset",
+        "description": "沿用固定版本原任务 reset/layout 与物体尺度，保存实际初态；目标手型和随机范围另行标定",
+        "layout_ref": "docs/evidence/robodojo-layouts/pack_objects_into_box_0.json",
+        "seed": 0,
+        "randomization_enabled": false,
+        "transforms": null
+      },
+      "asset_parameters": "质量、惯量、摩擦、碰撞形状来自固定资产版本；尚未核对的数值不补猜测值"
+    },
+    "episode": {
+      "timeout_s": 60.0,
+      "max_sample_gap_s": 0.1,
+      "source_step_limit": 1300,
+      "source_step_unit": "source task step_lim, not seconds"
+    },
+    "initial": null,
+    "signals": {
+      "car_placed": {
+        "type": "boolean",
+        "unit": "bool",
+        "definition": "源 _car_checks 全部通过：功能点在 box_bottom、物体与盒轴 XY 对齐45度内、物体 checkpoint 朝向世界目标60度内、盒+Z朝上15度内；完整 OR/AND 见固定源码",
+        "origin": "source"
+      },
+      "electric_toothbrush_placed": {
+        "type": "boolean",
+        "unit": "bool",
+        "definition": "源 _electric_toothbrush_checks 全部通过：功能点在 box_bottom、物体与盒轴 XY 对齐45度内、物体 checkpoint 朝向世界目标60度内、盒+Z朝上15度内；完整 OR/AND 见固定源码",
+        "origin": "source"
+      },
+      "hammer_placed": {
+        "type": "boolean",
+        "unit": "bool",
+        "definition": "源 _hammer_checks 全部通过：功能点在 box_bottom、物体与盒轴 XY 对齐45度内、物体 checkpoint 朝向世界目标60度内、盒+Z朝上15度内；完整 OR/AND 见固定源码",
+        "origin": "source"
+      },
+      "shoe_placed": {
+        "type": "boolean",
+        "unit": "bool",
+        "definition": "源 _shoe_checks 全部通过：功能点在 box_bottom、物体与盒轴 XY 对齐45度内、物体 checkpoint 朝向世界目标60度内、盒+Z朝上15度内；完整 OR/AND 见固定源码",
+        "origin": "source"
+      },
+      "box_heading_valid": {
+        "type": "boolean",
+        "unit": "bool",
+        "definition": "盒局部 +Y 或 -Y 与世界 +X 对齐40度内",
+        "origin": "source"
+      },
+      "robots_home": {
+        "type": "boolean",
+        "unit": "bool",
+        "definition": "原 all_robot_back_to_origin：每个 type=target 机械臂末端相对 reset 各位置分量绝对差<=0.15m、四元数角距离<=20deg；不是欧氏位置距离或关节误差",
+        "origin": "source"
+      }
+    },
+    "success": {
+      "mode": "final",
+      "rule": {
+        "all": [
+          {
+            "signal": "car_placed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "signal": "electric_toothbrush_placed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "signal": "hammer_placed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "signal": "shoe_placed",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "signal": "box_heading_valid",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "signal": "robots_home",
+            "op": "eq",
+            "value": true
+          }
+        ]
+      }
+    },
+    "failures": [],
+    "stages": [
+      {
+        "name": "car_placed",
+        "rule": {
+          "signal": "car_placed",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "name": "electric_toothbrush_placed",
+        "rule": {
+          "signal": "electric_toothbrush_placed",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "name": "hammer_placed",
+        "rule": {
+          "signal": "hammer_placed",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "name": "shoe_placed",
+        "rule": {
+          "signal": "shoe_placed",
+          "op": "eq",
+          "value": true
+        }
+      }
+    ],
+    "metrics": [
+      {
+        "name": "car_placed_final",
+        "signal": "car_placed",
+        "reduce": "final"
+      },
+      {
+        "name": "electric_toothbrush_placed_final",
+        "signal": "electric_toothbrush_placed",
+        "reduce": "final"
+      },
+      {
+        "name": "hammer_placed_final",
+        "signal": "hammer_placed",
+        "reduce": "final"
+      },
+      {
+        "name": "shoe_placed_final",
+        "signal": "shoe_placed",
+        "reduce": "final"
+      },
+      {
+        "name": "box_heading_valid_final",
+        "signal": "box_heading_valid",
+        "reduce": "final"
+      },
+      {
+        "name": "robots_home_final",
+        "signal": "robots_home",
+        "reduce": "final"
+      }
+    ],
+    "physics_observation_requests": {
+      "contact_force_n": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "penetration_m": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "slip_m_s": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "step_time_s": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "note": "这些是采集接口需求，不是已采集数值；吞吐测评另设预热、同步和渲染开关"
+    },
+    "readiness": {
+      "live_adapter_verified": false,
+      "geometry_binding": "pending",
+      "scene_launch_ready": false,
+      "threshold_calibration": "source predicate parameters retained; adapter parity pending"
+    },
+    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败"
+  }
+}

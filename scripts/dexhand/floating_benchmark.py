@@ -1,0 +1,623 @@
+"""End-to-end arm-free floating dexterous hand benchmark runner and task registry.
+
+Supports all 21 core tasks (G01-G06, H01-H03, I01-I03, M01-M03, P01-P03, R01-R03)
+plus extensible tasks (#22+) across:
+- Multiple floating hand embodiments (``wuji``, ``allegro``, ``sharpa``)
+- Pluggable kinematics backends (``mujoco_dls``, ``pinocchio``, ``mink``, ``curobo``)
+- Pluggable physics backends (``mujoco``, ``motrix``, ``mjwarp``, ``newton``, ``superdex``, ...)
+- UniLab native rendering (``interactive`` desktop viewer, ``record`` MP4, ``none``)
+"""
+
+from __future__ import annotations
+
+import argparse
+from importlib.metadata import version
+import json
+import math
+from pathlib import Path
+import platform
+import sys
+import time
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+for _p in (REPO_ROOT, REPO_ROOT / "src"):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+from hydra import compose, initialize_config_dir
+import numpy as np
+from omegaconf import OmegaConf
+import torch
+
+from unilab.tasks.dexhand import DEXHAND_CONF_ROOT, evaluate, get_floating_task_spec, load_floating_registry, register_floating_task, validate_spec
+from scripts.dexhand.kinematics import (
+    available_kinematics_backends,
+    create_kinematics_backend,
+    inspect_kinematics_backends,
+)
+from scripts.dexhand.floating_controllers import (
+    FloatingDoorUnlatchController,
+    FloatingFaucetSequenceController,
+    FloatingGraspIKController,
+    FloatingInHandReorientController,
+    FloatingPushSlideController,
+)
+from scripts.dexhand.floating_hand import SUPPORTED_HANDS
+from scripts.dexhand.floating_scenes import build_floating_scene, floating_scene_dir
+from scripts.dexhand.floating_signals import TaskSignalEvaluator, quat_geodesic_rad
+from scripts.dexhand.native_playback import (
+    SUPPORTED_RENDER_MODES,
+    run_interactive_playback,
+    run_record_playback,
+)
+from scripts.dexhand.physics_backend import (
+    SUPPORTED_PHYSICS_BACKENDS,
+    create_benchmark_env,
+    inspect_all_physics_backends,
+    synchronize_backend,
+)
+
+quat_rotation_error_rad = quat_geodesic_rad
+
+
+def build_floating_task_scene(
+    task_id: str,
+    robot_kind: str = "wuji",
+    *,
+    output_dir: Path | None = None,
+) -> tuple[Path, dict[str, Any]]:
+    """Compose a floating-hand MJCF scene for ``task_id`` and ``robot_kind``."""
+    spec, _contract = get_floating_task_spec(task_id)
+    return build_floating_scene(task_id, spec, robot_kind=robot_kind, output_dir=output_dir)
+
+
+def build_floating_env_cfg(
+    task_id: str,
+    robot_kind: str = "wuji",
+    *,
+    scene_xml: Path | None = None,
+    scene_receipt: dict[str, Any] | None = None,
+):
+    spec, contract = get_floating_task_spec(task_id)
+    if scene_xml is None or scene_receipt is None:
+        scene_xml, scene_receipt = build_floating_task_scene(task_id, robot_kind)
+    robot_meta = scene_receipt["robot"]
+    entity_bodies = list(scene_receipt["entity_bodies"])
+    entity_joints = list(scene_receipt["entity_joints"])
+
+    with initialize_config_dir(version_base=None, config_dir=str(DEXHAND_CONF_ROOT)):
+        cfg = compose(config_name="floating_hand_env")
+    OmegaConf.set_struct(cfg, False)
+    cfg.env.scene.model_file = str(Path(scene_xml).resolve())
+    for key in ("root_body_name", "joint_names", "actuator_names", "body_names"):
+        cfg.env.scene.entities.robot[key] = robot_meta[key]
+    cfg.env.scene.entities.objects.root_body_name = entity_bodies[0]
+    cfg.env.scene.entities.objects.body_names = entity_bodies
+    if entity_joints:
+        cfg.env.scene.entities.objects.joint_names = entity_joints
+    cfg.env.observations.policy.terms.object_state.params.body_names = entity_bodies
+    cfg.env.metrics.object_height_m.params.body_names = entity_bodies
+    cfg.env.sim_dt = float(spec["sim_dt"])
+    cfg.env.ctrl_dt = float(spec["ctrl_dt"])
+    cfg.env.max_episode_seconds = float(contract["benchmark"]["episode"]["timeout_s"])
+    return cfg.env, spec, contract, scene_xml, scene_receipt
+
+
+class FloatingTaskPlaybackSession:
+    """UniLab native playback session supporting all 21+ tasks & pluggable backends."""
+
+    def __init__(
+        self,
+        env: Any,
+        *,
+        task_id: str,
+        spec: dict[str, Any],
+        scene_xml: Path,
+        scene_receipt: dict[str, Any],
+        kinematics_backend: str = "mujoco_dls",
+        max_steps: int | None = None,
+    ) -> None:
+        self.env = env
+        self.task_id = task_id
+        self.spec = spec
+        self.scene_xml = Path(scene_xml)
+        self.scene_receipt = scene_receipt
+        self.robot = scene_receipt["robot"]
+        self.entity_bodies = tuple(scene_receipt["entity_bodies"])
+        self.entity_joints = tuple(scene_receipt["entity_joints"])
+        self.kinematics = create_kinematics_backend(kinematics_backend, self.scene_xml, self.robot)
+        self.ctrl_dt = float(spec["ctrl_dt"])
+        self.step_count = 0
+        self.home: np.ndarray | None = None
+        self.controller: Any = None
+        self.max_steps = max_steps or self._default_steps()
+
+    def _default_steps(self) -> int:
+        ctrl = self.spec["controller"]
+        if ctrl == "floating_grasp_ik":
+            dur = sum(float(v) for v in self.spec["grasp_plan"]["phases_s"].values())
+            return int(math.ceil(dur / self.ctrl_dt))
+        if ctrl in ("in_hand_reorient_ik", "in_hand_block_ik"):
+            dur = float(self.spec["in_hand_plan"]["duration_s"])
+            return int(math.ceil(dur / self.ctrl_dt))
+        if ctrl == "floating_push_slide_ik":
+            dur = float(self.spec["slide"].get("duration_s", 2.6))
+            return int(math.ceil(dur / self.ctrl_dt))
+        if ctrl in ("floating_faucet_sequence_ik", "floating_door_unlatch_ik"):
+            dur = float(self.spec.get("duration_s", 3.5))
+            return int(math.ceil(dur / self.ctrl_dt))
+        return 60
+
+    def read_world_state(self) -> dict[str, Any]:
+        joints = self.env.scene.read_plan.joint_tensor_view(self.env.scene["robot"])
+        bodies = self.env.scene.read_plan.body_tensor_view(
+            self.env.scene["objects"], self.entity_bodies
+        )
+        mech = (
+            self.env.scene.read_plan.joint_tensor_view(self.env.scene["objects"]).joint_pos.detach().cpu().numpy().copy()
+            if self.entity_joints
+            else None
+        )
+        return {
+            "robot_q": joints.joint_pos.detach().cpu().numpy().copy(),
+            "robot_qd": joints.joint_vel.detach().cpu().numpy().copy(),
+            "body_pos_w": bodies.pos_w.detach().cpu().numpy().copy(),
+            "body_quat_w": bodies.quat_w.detach().cpu().numpy().copy(),
+            "body_lin_vel_w": bodies.lin_vel_w.detach().cpu().numpy().copy(),
+            "body_ang_vel_w": bodies.ang_vel_w.detach().cpu().numpy().copy(),
+            "mech_q": mech,
+        }
+
+    def reset(self):
+        self.env.reset()
+        obs, _info = self.env.reset(
+            torch.arange(self.env.num_envs, device=self.env.device, dtype=torch.long)
+        )
+        self.step_count = 0
+        ws = self.read_world_state()
+        self.home = ws["robot_q"].copy()
+        ctrl = self.spec["controller"]
+        if ctrl == "floating_grasp_ik":
+            obj_pose0 = np.concatenate((ws["body_pos_w"][:, 0], ws["body_quat_w"][:, 0]), axis=-1)
+            self.controller = FloatingGraspIKController(
+                self.kinematics,
+                self.robot,
+                self.home,
+                obj_pose0,
+                self.spec,
+                self.scene_receipt,
+            )
+        elif ctrl in ("in_hand_reorient_ik", "in_hand_block_ik"):
+            self.controller = FloatingInHandReorientController(
+                self.task_id,
+                self.kinematics,
+                self.robot,
+                self.home,
+                self.spec,
+                self.scene_receipt,
+            )
+        elif ctrl == "floating_push_slide_ik":
+            self.controller = FloatingPushSlideController(
+                self.kinematics,
+                self.robot,
+                self.home,
+                self.spec,
+                self.scene_receipt,
+            )
+        elif ctrl == "floating_faucet_sequence_ik":
+            self.controller = FloatingFaucetSequenceController(
+                self.kinematics,
+                self.robot,
+                self.home,
+                self.spec,
+            )
+        elif ctrl == "floating_door_unlatch_ik":
+            self.controller = FloatingDoorUnlatchController(
+                self.kinematics,
+                self.robot,
+                self.home,
+                self.spec,
+            )
+        else:
+            self.controller = None
+        return obs
+
+    def next_action(self, ws: dict[str, Any] | None = None) -> tuple[np.ndarray, str]:
+        if self.home is None:
+            raise RuntimeError("Session must reset() before computing actions")
+        t_s = self.step_count * self.ctrl_dt
+        if self.controller is not None:
+            return self.controller.action(t_s, ws or self.read_world_state())
+        act = np.zeros_like(self.home, dtype=np.float32)
+        amp = float(math.sin(math.pi * self.step_count / max(self.max_steps, 1)) ** 2)
+        jnames = self.robot["joint_names"]
+        for jn, delta in self.robot["probe_joint_offsets"].items():
+            act[0, jnames.index(jn)] = float(delta) * amp
+        return act, "probe"
+
+    def advance(self, controls: Any) -> bool:
+        if not controls.consume_step_permission():
+            return False
+        if self.step_count >= self.max_steps:
+            self.reset()
+            return True
+        self.step_count += 1
+        act, _stage = self.next_action()
+        res = self.env.step(torch.as_tensor(act, device=self.env.device))
+        if res.terminated.any() or res.truncated.any():
+            self.reset()
+        return True
+
+    def physics_state(self) -> np.ndarray:
+        return self.env.get_physics_state_snapshot()
+
+
+def run_floating_benchmark(
+    task_id: str,
+    output: Path,
+    *,
+    robot_kind: str = "wuji",
+    sim_backend: str = "mujoco",
+    kinematics_backend: str = "mujoco_dls",
+    render_mode: str = "none",
+    steps: int | None = None,
+    num_envs: int = 2,
+    warmup_steps: int = 8,
+    replay_actions_path: Path | None = None,
+) -> dict[str, Any]:
+    """Build scene, run floating-hand rollout, compute all real signals, and score contract."""
+    if render_mode not in SUPPORTED_RENDER_MODES:
+        raise ValueError(f"Unsupported render_mode {render_mode!r}; choose from {SUPPORTED_RENDER_MODES}")
+    if num_envs < 2:
+        raise ValueError("num_envs >= 2 required to verify independent environment reset")
+
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=True)
+    scene_xml, scene_receipt = build_floating_task_scene(task_id, robot_kind)
+    env_cfg, spec, contract, _, _ = build_floating_env_cfg(
+        task_id, robot_kind, scene_xml=scene_xml, scene_receipt=scene_receipt
+    )
+    bench_spec = contract["benchmark"]
+    robot_meta = scene_receipt["robot"]
+
+    env, backend_report = create_benchmark_env(
+        env_cfg,
+        num_envs=num_envs,
+        sim_backend=sim_backend,
+    )
+    signal_eval = TaskSignalEvaluator(task_id, scene_xml, scene_receipt, num_envs=num_envs)
+
+    try:
+        session = FloatingTaskPlaybackSession(
+            env,
+            task_id=task_id,
+            spec=spec,
+            scene_xml=scene_xml,
+            scene_receipt=scene_receipt,
+            kinematics_backend=kinematics_backend,
+            max_steps=steps,
+        )
+        run_steps = int(steps if steps is not None else session.max_steps)
+        is_full_episode = (steps is None) and (spec["controller"] != "probe")
+
+        env.reset()
+        zero_act = torch.zeros((num_envs, len(robot_meta["joint_names"])), device=env.device)
+        for _ in range(max(0, int(warmup_steps))):
+            env.step(zero_act)
+        synchronize_backend(env)
+
+        initial_obs_dict = session.reset()
+        initial_obs0 = initial_obs_dict["obs"][0].detach().clone()
+        init_ws = session.read_world_state()
+        signal_eval.reset_episode(
+            init_ws["robot_q"], init_ws["body_pos_w"], init_ws["body_quat_w"], init_ws["mech_q"]
+        )
+
+        traces = [
+            {
+                "task_id": task_id,
+                "protocol_version": bench_spec["protocol_version"],
+                "kind": "recorded",
+                "complete": False,
+                "frames": [],
+            }
+            for _ in range(num_envs)
+        ]
+        physics_rows: list[dict[str, Any]] = []
+        step_times_s: list[float] = []
+        wrist_indices = [
+            robot_meta["joint_names"].index(n)
+            for s in robot_meta["sides"]
+            for n in robot_meta["wrist_joint_names"][s]
+        ]
+        max_wrist_drift = 0.0
+
+        def _record_step(step_idx: int, ws: dict[str, Any]) -> None:
+            nonlocal max_wrist_drift
+            drift = float(np.max(np.abs(ws["robot_q"][0, wrist_indices] - init_ws["robot_q"][0, wrist_indices])))
+            max_wrist_drift = max(max_wrist_drift, drift)
+            t_s = round(step_idx * session.ctrl_dt, 6)
+
+            for env_i in range(num_envs):
+                mq = ws["mech_q"][env_i] if ws["mech_q"] is not None else None
+                sigs, pen_m = signal_eval.compute_env_step(
+                    env_i,
+                    step_idx,
+                    ws["robot_q"][env_i],
+                    ws["body_pos_w"][env_i],
+                    ws["body_quat_w"][env_i],
+                    ws["body_lin_vel_w"][env_i],
+                    ws["body_ang_vel_w"][env_i],
+                    mq,
+                )
+                traces[env_i]["frames"].append({"t_s": t_s, "signals": sigs})
+                physics_rows.append(
+                    {
+                        "step": step_idx,
+                        "env_id": env_i,
+                        "t_s": t_s,
+                        "contact_force_n": None,
+                        "penetration_m": pen_m if sim_backend == "mujoco" else None,
+                        "slip_m_s": None,
+                        "step_time_s": step_times_s[-1] if step_idx > 0 else None,
+                    }
+                )
+
+        cur_ws = init_ws
+        recorded_actions: list[list[float]] = []
+        trajectory_frames: list[dict[str, Any]] = []
+        replay_actions: list[list[float]] | None = None
+        if replay_actions_path is not None:
+            replay_payload = json.loads(Path(replay_actions_path).read_text(encoding="utf-8"))
+            replay_actions = list(replay_payload["actions"])
+            run_steps = len(replay_actions)
+
+        def _append_traj(step_idx: int, ws: dict[str, Any]) -> None:
+            trajectory_frames.append(
+                {
+                    "step": step_idx,
+                    "t_s": round(step_idx * session.ctrl_dt, 6),
+                    "body_pos_w": ws["body_pos_w"][0].tolist(),
+                    "body_quat_w": ws["body_quat_w"][0].tolist(),
+                    "signals": traces[0]["frames"][-1]["signals"],
+                }
+            )
+
+        _record_step(0, cur_ws)
+        _append_traj(0, cur_ws)
+        for step_idx in range(1, run_steps + 1):
+            session.step_count = step_idx
+            if replay_actions is not None:
+                act_row = np.asarray(replay_actions[step_idx - 1], dtype=np.float32)
+                act = np.broadcast_to(act_row[None, :], (num_envs, act_row.shape[0])).copy()
+                _stage = "open_loop_replay"
+            else:
+                act, _stage = session.next_action(cur_ws)
+            recorded_actions.append(act[0].astype(float).tolist())
+            act_tensor = torch.as_tensor(act, device=env.device)
+            synchronize_backend(env)
+            t0 = time.perf_counter()
+            step_res = env.step(act_tensor)
+            synchronize_backend(env)
+            step_times_s.append(time.perf_counter() - t0)
+            if step_res.terminated.any() or step_res.truncated.any():
+                break
+            cur_ws = session.read_world_state()
+            _record_step(step_idx, cur_ws)
+            _append_traj(step_idx, cur_ws)
+
+        # Verify independent partial reset (env 0 resets to exact init, env 1 authoritative qpos/qvel untouched)
+        before_reset_snap = env.get_physics_state_snapshot().copy()
+        before_reset_ws = session.read_world_state()
+        after_obs_dict, _ = env.reset(torch.tensor([0], device=env.device))
+        after_reset_snap = env.get_physics_state_snapshot().copy()
+        after_reset_ws = session.read_world_state()
+        torch.testing.assert_close(after_obs_dict["obs"][0], initial_obs0, atol=1e-4, rtol=0)
+        for key in ("robot_q", "robot_qd", "body_pos_w", "body_quat_w"):
+            np.testing.assert_allclose(after_reset_ws[key][0], init_ws[key][0], atol=1e-4, rtol=0)
+        for key in ("robot_q", "robot_qd"):
+            np.testing.assert_array_equal(after_reset_ws[key][1:], before_reset_ws[key][1:])
+        # Compare generalized state (qpos + qvel, excluding column 0 simulation clock) on untouched envs
+        np.testing.assert_array_equal(after_reset_snap[1:, 1:], before_reset_snap[1:, 1:])
+        body_sensor_refresh_delta = float(
+            max(
+                np.max(np.abs(after_reset_ws["body_pos_w"][1:] - before_reset_ws["body_pos_w"][1:])),
+                np.max(np.abs(after_reset_ws["body_quat_w"][1:] - before_reset_ws["body_quat_w"][1:])),
+            )
+        )
+
+        for tr in traces:
+            tr["complete"] = bool(is_full_episode)
+
+        scores = [evaluate(task_id, bench_spec, tr) for tr in traces]
+        signals_non_null = sum(
+            1 for k, v in traces[0]["frames"][-1]["signals"].items() if v is not None
+        )
+
+        video_path: str | None = None
+        if render_mode == "record":
+            video_path = run_record_playback(
+                session,
+                output_video=output / "preview.mp4",
+                num_steps=run_steps,
+                camera=spec.get("camera"),
+            )
+        elif render_mode == "interactive":
+            run_interactive_playback(
+                session,
+                camera=spec.get("camera"),
+            )
+
+        kin_report = (
+            session.controller.report
+            if session.controller is not None and hasattr(session.controller, "report")
+            else {"controller": "probe", "kinematics_backend": kinematics_backend}
+        )
+        receipt = {
+            "task_id": task_id,
+            "name": contract["name"],
+            "category": contract["category"],
+            "tier": spec["tier"],
+            "embodiment": {
+                "architecture": "floating_hand_no_arm",
+                "robot_kind": robot_kind,
+                "hand_mode": spec["hand_mode"],
+                "freeze_wrist": bool(spec["freeze_wrist"]),
+                "max_wrist_drift": max_wrist_drift,
+            },
+            "physics_backend": backend_report,
+            "kinematics_backend": kin_report,
+            "render_mode": render_mode,
+            "video_path": video_path,
+            "num_envs": num_envs,
+            "steps": run_steps,
+            "simulated_seconds": round(run_steps * session.ctrl_dt, 6),
+            "mean_step_time_ms": round(1000.0 * float(np.mean(step_times_s)), 4) if step_times_s else None,
+            "independent_reset_verified": True,
+            "unselected_env_body_sensor_refresh_delta": round(body_sensor_refresh_delta, 8),
+            "score_signal_count": len(bench_spec["signals"]),
+            "score_signals_wired": signals_non_null,
+            "missing_signals_env0": scores[0]["missing_signals"],
+            "task_success": [s["success"] for s in scores],
+            "failure_reasons": [s["failure_reason"] for s in scores],
+            "metrics_env0": scores[0]["metrics"],
+            "scene_sha256": scene_receipt["scene_sha256"],
+            "versions": {
+                pkg: (version(pkg) if pkg else None) for pkg in ("unisim-core", "torch")
+            },
+            "platform": platform.platform(),
+        }
+        (output / "evaluation.json").write_text(
+            json.dumps(scores, indent=2) + "\n", encoding="utf-8"
+        )
+        (output / "physics.json").write_text(
+            json.dumps(physics_rows, indent=2) + "\n", encoding="utf-8"
+        )
+        (output / "physics-backend.json").write_text(
+            json.dumps(backend_report, indent=2) + "\n", encoding="utf-8"
+        )
+        (output / "kinematics-report.json").write_text(
+            json.dumps(kin_report, indent=2) + "\n", encoding="utf-8"
+        )
+        (output / "actions.json").write_text(
+            json.dumps(
+                {
+                    "task_id": task_id,
+                    "robot_kind": robot_kind,
+                    "ctrl_dt": session.ctrl_dt,
+                    "control_mode": "open_loop_replay" if replay_actions is not None else "closed_loop_ik",
+                    "joint_names": robot_meta["joint_names"],
+                    "actions": recorded_actions,
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        (output / "trajectory.json").write_text(
+            json.dumps(
+                {
+                    "task_id": task_id,
+                    "sim_backend": sim_backend,
+                    "robot_kind": robot_kind,
+                    "ctrl_dt": session.ctrl_dt,
+                    "control_mode": "open_loop_replay" if replay_actions is not None else "closed_loop_ik",
+                    "entity_bodies": list(session.entity_bodies),
+                    "frames": trajectory_frames,
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        (output / "receipt.json").write_text(
+            json.dumps(receipt, indent=2) + "\n", encoding="utf-8"
+        )
+        return receipt
+    finally:
+        env.close()
+
+
+def audit_floating_benchmark() -> dict[str, Any]:
+    """Audit all 21+ registered floating-hand tasks, hands, physics & kinematics backends."""
+    tasks = load_floating_registry()
+    rows = []
+    for tid in sorted(tasks):
+        spec, contract = get_floating_task_spec(tid)
+        rows.append(
+            {
+                "task_id": tid,
+                "name": contract["name"],
+                "category": contract["category"],
+                "hand_mode": spec["hand_mode"],
+                "freeze_wrist": bool(spec["freeze_wrist"]),
+                "tier": spec["tier"],
+                "scene_builder": spec["scene_builder"],
+                "controller": spec["controller"],
+                "signal_count": len(contract["benchmark"]["signals"]),
+            }
+        )
+    return {
+        "architecture": "floating_dexterous_hand_benchmark",
+        "task_count": len(rows),
+        "supported_robots": list(SUPPORTED_HANDS),
+        "physics_backends": inspect_all_physics_backends(),
+        "kinematics_backends": inspect_kinematics_backends(),
+        "render_modes": list(SUPPORTED_RENDER_MODES),
+        "tasks": rows,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("audit", help="Audit 21+ tasks, floating hands, physics & kinematics backends")
+
+    for cmd in ("smoke", "run"):
+        p = sub.add_parser(cmd)
+        p.add_argument("--task", required=True, help="Task ID (e.g. G01, H02, R03, or 'all')")
+        p.add_argument("--robot", choices=SUPPORTED_HANDS, default="wuji")
+        p.add_argument("--sim", choices=SUPPORTED_PHYSICS_BACKENDS, default="mujoco")
+        p.add_argument("--kinematics", choices=available_kinematics_backends(), default="mujoco_dls")
+        p.add_argument("--render-mode", choices=SUPPORTED_RENDER_MODES, default="none")
+        p.add_argument("--output", type=Path, required=True)
+        p.add_argument("--steps", type=int, default=2 if cmd == "smoke" else None)
+        p.add_argument("--num-envs", type=int, default=2)
+        p.add_argument("--replay-actions", type=Path, default=None, help="Optional actions.json for open-loop replay")
+
+    args = parser.parse_args()
+    if args.command == "audit":
+        print(json.dumps(audit_floating_benchmark(), indent=2, ensure_ascii=False))
+        return 0
+
+    task_ids = sorted(load_floating_registry()) if args.task == "all" else [args.task]
+    results = []
+    for tid in task_ids:
+        out_dir = args.output / tid if len(task_ids) > 1 else args.output
+        rec = run_floating_benchmark(
+            tid,
+            out_dir,
+            robot_kind=args.robot,
+            sim_backend=args.sim,
+            kinematics_backend=args.kinematics,
+            render_mode=args.render_mode,
+            steps=args.steps,
+            num_envs=args.num_envs,
+            warmup_steps=0 if args.command == "smoke" else 8,
+            replay_actions_path=args.replay_actions,
+        )
+        results.append(rec)
+    print(
+        json.dumps(
+            results[0] if len(results) == 1 else {"count": len(results), "results": results},
+            indent=2,
+            ensure_ascii=False,
+        )
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,751 @@
+{
+  "schema_version": "0.3",
+  "description": "Arm-free 6-DOF floating dexterous hand benchmark registry for all 21 tasks (and extensible tasks #22+).",
+  "supported_robots": ["wuji", "allegro", "sharpa"],
+  "default_robot": "wuji",
+  "default_physics_backend": "mujoco",
+  "default_kinematics_backend": "mujoco_dls",
+  "tasks": {
+    "G01": {
+      "contract": "tasks/grasp/G01.json",
+      "hand_mode": "single_right",
+      "freeze_wrist": false,
+      "tier": "baseline_verified",
+      "scene_builder": "bench2dex_grasp",
+      "controller": "floating_grasp_ik",
+      "sim_dt": 0.004,
+      "ctrl_dt": 0.004,
+      "table_top_m": 0.75,
+      "object": {
+        "geometry_dir": "assets/generated/grasp_objects/G01",
+        "mass_kg": 0.18,
+        "friction": [0.9, 0.008, 0.0002],
+        "rgba": [0.78, 0.16, 0.12, 1.0],
+        "xy_m": [0.0, 0.0],
+        "clearance_m": 0.002
+      },
+      "wrist_home": {
+        "pos_m": [-0.04, 0.0, 0.96],
+        "quat_wxyz": [0.0, 1.0, 0.0, 0.0]
+      },
+      "grasp_plan": {
+        "phases_s": {
+          "settle": 0.20,
+          "pregrasp": 0.45,
+          "descend": 0.50,
+          "close": 0.72,
+          "lift": 0.80,
+          "hold": 1.85
+        },
+        "pregrasp_delta_m": [0.0, 0.0, 0.075],
+        "grasp_palm_offset_m": {
+          "wuji": [-0.025, 0.012, 0.050],
+          "allegro": [-0.010, -0.005, 0.052],
+          "sharpa": [-0.036, -0.005, 0.052]
+        },
+        "lift_delta_z_m": 0.11,
+        "closure_scale": {
+          "wuji": 1.0,
+          "allegro": 1.0,
+          "sharpa": 1.30
+        }
+      },
+      "camera": {
+        "lookat": [0.0, 0.0, 0.83],
+        "distance": 0.46,
+        "azimuth": 132.0,
+        "elevation": -24.0
+      }
+    },
+    "G02": {
+      "contract": "tasks/grasp/G02.json",
+      "hand_mode": "single_right",
+      "freeze_wrist": false,
+      "tier": "baseline_verified",
+      "scene_builder": "bench2dex_grasp",
+      "controller": "floating_grasp_ik",
+      "sim_dt": 0.004,
+      "ctrl_dt": 0.004,
+      "table_top_m": 0.75,
+      "object": {
+        "geometry_dir": "assets/generated/grasp_objects/G02",
+        "mass_kg": 0.22,
+        "friction": [0.95, 0.01, 0.0003],
+        "rgba": [0.38, 0.22, 0.12, 1.0],
+        "xy_m": [0.0, 0.0],
+        "clearance_m": 0.002
+      },
+      "wrist_home": {
+        "pos_m": [-0.08, -0.14, 0.86],
+        "quat_wxyz": [0.70710678, -0.70710678, 0.0, 0.0]
+      },
+      "grasp_plan": {
+        "grasp_quat_wxyz": [0.70710678, -0.70710678, 0.0, 0.0],
+        "target_local_z_m": 0.092,
+        "phases_s": {
+          "settle": 0.20,
+          "pregrasp": 0.45,
+          "descend": 0.50,
+          "close": 0.75,
+          "lift": 0.80,
+          "hold": 1.60
+        },
+        "pregrasp_delta_m": [0.0, -0.07, 0.0],
+        "grasp_palm_offset_m": {
+          "wuji": [-0.032, -0.038, 0.0],
+          "allegro": [-0.025, -0.040, 0.0],
+          "sharpa": [-0.036, -0.038, 0.0]
+        },
+        "lift_delta_z_m": 0.10,
+        "closure_scale": {
+          "wuji": 1.15,
+          "allegro": 1.10,
+          "sharpa": 1.45
+        }
+      },
+      "camera": {
+        "lookat": [0.0, 0.0, 0.85],
+        "distance": 0.50,
+        "azimuth": 135.0,
+        "elevation": -22.0
+      }
+    },
+    "G03": {
+      "contract": "tasks/grasp/G03.json",
+      "hand_mode": "single_right",
+      "freeze_wrist": false,
+      "tier": "baseline_verified",
+      "scene_builder": "bench2dex_grasp",
+      "controller": "floating_grasp_ik",
+      "sim_dt": 0.004,
+      "ctrl_dt": 0.004,
+      "table_top_m": 0.75,
+      "object": {
+        "geometry_dir": "assets/generated/grasp_objects/G03",
+        "mass_kg": 0.045,
+        "friction": [0.95, 0.008, 0.0002],
+        "rgba": [0.20, 0.48, 0.78, 1.0],
+        "xy_m": [0.0, 0.0],
+        "clearance_m": 0.002
+      },
+      "wrist_home": {
+        "pos_m": [-0.04, 0.0, 0.94],
+        "quat_wxyz": [0.0, 1.0, 0.0, 0.0]
+      },
+      "grasp_plan": {
+        "target_local_z_m": 0.018,
+        "phases_s": {
+          "settle": 0.20,
+          "pregrasp": 0.45,
+          "descend": 0.50,
+          "close": 0.70,
+          "lift": 0.75,
+          "hold": 1.60
+        },
+        "pregrasp_delta_m": [0.0, 0.0, 0.08],
+        "grasp_palm_offset_m": {
+          "wuji": [-0.032, 0.008, 0.056],
+          "allegro": [-0.025, 0.0, 0.064],
+          "sharpa": [-0.038, -0.004, 0.054]
+        },
+        "lift_delta_z_m": 0.10,
+        "closure_scale": {
+          "wuji": 1.15,
+          "allegro": 1.10,
+          "sharpa": 1.35
+        }
+      },
+      "camera": {
+        "lookat": [0.0, 0.0, 0.80],
+        "distance": 0.42,
+        "azimuth": 132.0,
+        "elevation": -25.0
+      }
+    },
+    "G04": {
+      "contract": "tasks/grasp/G04.json",
+      "hand_mode": "single_right",
+      "freeze_wrist": false,
+      "tier": "baseline_verified",
+      "scene_builder": "bench2dex_grasp",
+      "controller": "floating_grasp_ik",
+      "sim_dt": 0.004,
+      "ctrl_dt": 0.004,
+      "table_top_m": 0.75,
+      "object": {
+        "geometry_dir": "assets/generated/grasp_objects/G04",
+        "mass_kg": 0.10,
+        "friction": [0.95, 0.008, 0.0002],
+        "rgba": [0.15, 0.60, 0.35, 1.0],
+        "xy_m": [0.0, 0.0],
+        "clearance_m": 0.002,
+        "grasp_region": {
+          "lower": [0.015, -0.065, -0.005],
+          "upper": [0.105, 0.065, 0.05]
+        }
+      },
+      "wrist_home": {
+        "pos_m": [0.03, 0.0, 0.94],
+        "quat_wxyz": [0.0, 1.0, 0.0, 0.0]
+      },
+      "grasp_plan": {
+        "target_local_z_m": 0.018,
+        "target_xy_shift_m": [0.058, 0.0, 0.0],
+        "active_fingers": ["thumb", "index", "middle", "ring"],
+        "phases_s": {
+          "settle": 0.20,
+          "pregrasp": 0.45,
+          "descend": 0.50,
+          "close": 0.70,
+          "lift": 0.75,
+          "hold": 1.60
+        },
+        "pregrasp_delta_m": [0.0, 0.0, 0.08],
+        "grasp_palm_offset_m": {
+          "wuji": [-0.034, 0.008, 0.046],
+          "allegro": [-0.028, 0.0, 0.052],
+          "sharpa": [-0.038, -0.008, 0.046]
+        },
+        "lift_delta_z_m": 0.13,
+        "closure_scale": {
+          "wuji": 1.25,
+          "allegro": 1.20,
+          "sharpa": 1.60
+        }
+      },
+      "camera": {
+        "lookat": [0.03, 0.0, 0.80],
+        "distance": 0.45,
+        "azimuth": 132.0,
+        "elevation": -25.0
+      }
+    },
+    "G05": {
+      "contract": "tasks/grasp/G05.json",
+      "hand_mode": "single_right",
+      "freeze_wrist": false,
+      "tier": "scene_and_signals_ready",
+      "scene_builder": "bench2dex_grasp",
+      "controller": "floating_grasp_ik",
+      "sim_dt": 0.004,
+      "ctrl_dt": 0.004,
+      "table_top_m": 0.75,
+      "object": {
+        "geometry_dir": "assets/generated/grasp_objects/G05",
+        "mass_kg": 1.2,
+        "friction": [0.95, 0.01, 0.0005],
+        "rgba": [0.28, 0.30, 0.34, 1.0],
+        "xy_m": [0.0, 0.0],
+        "clearance_m": 0.002,
+        "grasp_region": {
+          "lower": [-0.055, -0.26, -0.005],
+          "upper": [0.055, -0.12, 0.09]
+        }
+      },
+      "wrist_home": {
+        "pos_m": [-0.03, -0.18, 0.96],
+        "quat_wxyz": [0.0, 1.0, 0.0, 0.0]
+      },
+      "grasp_plan": {
+        "target_local_z_m": 0.045,
+        "target_xy_shift_m": [0.0, -0.19, 0.0],
+        "phases_s": {
+          "settle": 0.20,
+          "pregrasp": 0.45,
+          "descend": 0.50,
+          "close": 0.75,
+          "lift": 0.80,
+          "hold": 1.60
+        },
+        "pregrasp_delta_m": [0.0, 0.0, 0.08],
+        "grasp_palm_offset_m": {
+          "wuji": [-0.035, 0.005, 0.056],
+          "allegro": [-0.030, 0.0, 0.064],
+          "sharpa": [-0.038, -0.004, 0.054]
+        },
+        "lift_delta_z_m": 0.10,
+        "closure_scale": {
+          "wuji": 1.20,
+          "allegro": 1.15,
+          "sharpa": 1.40
+        }
+      },
+      "camera": {
+        "lookat": [0.0, -0.08, 0.82],
+        "distance": 0.58,
+        "azimuth": 135.0,
+        "elevation": -26.0
+      }
+    },
+    "G06": {
+      "contract": "tasks/grasp/G06.json",
+      "hand_mode": "single_right",
+      "freeze_wrist": false,
+      "tier": "baseline_verified",
+      "scene_builder": "apple_stem_grasp",
+      "controller": "floating_grasp_ik",
+      "sim_dt": 0.002,
+      "ctrl_dt": 0.004,
+      "table_top_m": 0.75,
+      "stem_object": {
+        "apple_radius_m": 0.045,
+        "apple_mass_kg": 0.11,
+        "stem_size_m": [0.005, 0.022],
+        "stem_pos_z_m": 0.062,
+        "stem_mass_kg": 0.004,
+        "grasp_region": {
+          "lower": [-0.020, -0.020, 0.044],
+          "upper": [0.020, 0.020, 0.095]
+        }
+      },
+      "wrist_home": {
+        "pos_m": [-0.05, 0.0, 0.98],
+        "quat_wxyz": [0.0, 1.0, 0.0, 0.0]
+      },
+      "grasp_plan": {
+        "target_local_z_m": 0.068,
+        "active_fingers": ["thumb", "index", "middle"],
+        "pinch_to_anchor": true,
+        "phases_s": {
+          "settle": 0.20,
+          "pregrasp": 0.45,
+          "descend": 0.50,
+          "close": 0.70,
+          "lift": 0.80,
+          "hold": 1.65
+        },
+        "pregrasp_delta_m": [0.0, 0.0, 0.08],
+        "grasp_palm_offset_m": {
+          "wuji": [-0.042, 0.006, 0.068],
+          "allegro": [-0.044, 0.0, 0.078],
+          "sharpa": [-0.044, -0.004, 0.062]
+        },
+        "lift_delta_z_m": 0.10,
+        "closure_scale": {
+          "wuji": 0.85,
+          "allegro": 0.85,
+          "sharpa": 1.05
+        }
+      },
+      "camera": {
+        "lookat": [0.0, 0.0, 0.84],
+        "distance": 0.44,
+        "azimuth": 132.0,
+        "elevation": -24.0
+      }
+    },
+    "H01": {
+      "contract": "tasks/in_hand/H01.json",
+      "hand_mode": "single_right",
+      "freeze_wrist": true,
+      "tier": "baseline_verified",
+      "scene_builder": "in_hand_block",
+      "controller": "in_hand_reorient_ik",
+      "sim_dt": 0.002,
+      "ctrl_dt": 0.004,
+      "block": {
+        "half_size_m": [0.025, 0.025, 0.025],
+        "mass_kg": 0.070875,
+        "condim": 4,
+        "friction": [1.0, 0.005, 0.0001],
+        "freejoint_damping": 0.01,
+        "rgba": [0.20, 0.48, 0.86, 1.0],
+        "goal_rgba": [0.20, 0.85, 0.42, 0.38],
+        "spawn_in_palm_m": {
+          "wuji": [0.046, -0.010, 0.032],
+          "allegro": [0.052, -0.006, 0.034],
+          "sharpa": [0.048, -0.012, 0.032]
+        },
+        "goal_yaw_rad": 0.38
+      },
+      "wrist_home": {
+        "pos_m": [0.0, 0.0, 0.30],
+        "quat_wxyz": [1.0, 0.0, 0.0, 0.0]
+      },
+      "in_hand_plan": {
+        "duration_s": 2.45,
+        "cradle_closure_scale": {
+          "wuji": 0.25,
+          "allegro": 0.20,
+          "sharpa": 0.42
+        },
+        "gait_cycles": 3
+      },
+      "camera": {
+        "lookat": [0.04, -0.01, 0.32],
+        "distance": 0.34,
+        "azimuth": 135.0,
+        "elevation": -34.0
+      }
+    },
+    "H02": {
+      "contract": "tasks/in_hand/H02.json",
+      "hand_mode": "single_right",
+      "freeze_wrist": true,
+      "tier": "baseline_verified",
+      "scene_builder": "in_hand_pen",
+      "controller": "in_hand_reorient_ik",
+      "sim_dt": 0.002,
+      "ctrl_dt": 0.004,
+      "pen": {
+        "initial_quat_wxyz": [0.70710678, -0.70710678, 0.0, 0.0],
+        "spawn_in_palm_m": {
+          "wuji": [0.045, -0.008, 0.022],
+          "allegro": [0.050, -0.004, 0.024],
+          "sharpa": [0.046, -0.010, 0.022]
+        },
+        "goal_yaw_rad": 0.40
+      },
+      "wrist_home": {
+        "pos_m": [0.0, 0.0, 0.30],
+        "quat_wxyz": [1.0, 0.0, 0.0, 0.0]
+      },
+      "in_hand_plan": {
+        "duration_s": 1.85,
+        "cradle_closure_scale": {
+          "wuji": 0.28,
+          "allegro": 0.22,
+          "sharpa": 0.35
+        },
+        "gait_cycles": 4
+      },
+      "camera": {
+        "lookat": [0.04, -0.02, 0.32],
+        "distance": 0.38,
+        "azimuth": 135.0,
+        "elevation": -34.0
+      }
+    },
+    "H03": {
+      "contract": "tasks/in_hand/H03.json",
+      "hand_mode": "single_right",
+      "freeze_wrist": true,
+      "tier": "baseline_verified",
+      "scene_builder": "in_hand_egg",
+      "controller": "in_hand_reorient_ik",
+      "sim_dt": 0.002,
+      "ctrl_dt": 0.004,
+      "egg": {
+        "ellipsoid_radii_m": [0.03, 0.03, 0.04],
+        "mass_kg": 0.15079645,
+        "initial_quat_wxyz": [0.70710678, 0.0, 0.70710678, 0.0],
+        "spawn_in_palm_m": {
+          "wuji": [0.046, -0.010, 0.036],
+          "allegro": [0.052, -0.006, 0.038],
+          "sharpa": [0.048, -0.012, 0.036]
+        },
+        "goal_yaw_rad": 0.38
+      },
+      "wrist_home": {
+        "pos_m": [0.0, 0.0, 0.30],
+        "quat_wxyz": [1.0, 0.0, 0.0, 0.0]
+      },
+      "in_hand_plan": {
+        "duration_s": 2.6,
+        "cradle_closure_scale": {
+          "wuji": 0.26,
+          "allegro": 0.20,
+          "sharpa": 0.42
+        },
+        "gait_cycles": 3
+      },
+      "camera": {
+        "lookat": [0.04, -0.01, 0.33],
+        "distance": 0.36,
+        "azimuth": 135.0,
+        "elevation": -34.0
+      }
+    },
+    "I01": {
+      "contract": "tasks/insertion/I01.json",
+      "hand_mode": "bimanual",
+      "freeze_wrist": false,
+      "tier": "scene_and_signals_ready",
+      "scene_builder": "imported_subtree",
+      "source_scene_xml": "assets/generated/I01-convex/scene.xml",
+      "tracked_bodies": ["tube0", "tube1", "tube2", "slot"],
+      "controller": "probe",
+      "sim_dt": 0.004,
+      "ctrl_dt": 0.004,
+      "wrist_home": {
+        "left_pos_m": [-0.18, 0.12, 1.05],
+        "left_quat_wxyz": [0.0, 1.0, 0.0, 0.0],
+        "right_pos_m": [0.18, -0.18, 1.05],
+        "right_quat_wxyz": [0.0, 1.0, 0.0, 0.0]
+      },
+      "camera": {
+        "lookat": [0.0, -0.05, 0.85],
+        "distance": 0.72,
+        "azimuth": 130.0,
+        "elevation": -28.0
+      }
+    },
+    "I02": {
+      "contract": "tasks/insertion/I02.json",
+      "hand_mode": "bimanual",
+      "freeze_wrist": false,
+      "tier": "scene_and_signals_ready",
+      "scene_builder": "imported_subtree",
+      "source_scene_xml": "assets/generated/I02-wuji/scene.xml",
+      "tracked_bodies": ["charger", "socket"],
+      "controller": "probe",
+      "sim_dt": 0.004,
+      "ctrl_dt": 0.004,
+      "wrist_home": {
+        "left_pos_m": [-0.18, 0.10, 1.02],
+        "left_quat_wxyz": [0.0, 1.0, 0.0, 0.0],
+        "right_pos_m": [0.18, -0.20, 1.02],
+        "right_quat_wxyz": [0.0, 1.0, 0.0, 0.0]
+      },
+      "camera": {
+        "lookat": [0.0, -0.08, 0.84],
+        "distance": 0.68,
+        "azimuth": 130.0,
+        "elevation": -28.0
+      }
+    },
+    "I03": {
+      "contract": "tasks/insertion/I03.json",
+      "hand_mode": "bimanual",
+      "freeze_wrist": false,
+      "tier": "scene_and_signals_ready",
+      "scene_builder": "imported_subtree",
+      "source_scene_xml": "assets/generated/source_tasks/I03/scene.xml",
+      "tracked_bodies": ["key", "slot"],
+      "controller": "probe",
+      "sim_dt": 0.004,
+      "ctrl_dt": 0.004,
+      "wrist_home": {
+        "left_pos_m": [-0.15, 0.08, 1.00],
+        "left_quat_wxyz": [0.0, 1.0, 0.0, 0.0],
+        "right_pos_m": [0.18, -0.20, 1.00],
+        "right_quat_wxyz": [0.0, 1.0, 0.0, 0.0]
+      },
+      "camera": {
+        "lookat": [0.03, -0.10, 0.82],
+        "distance": 0.65,
+        "azimuth": 130.0,
+        "elevation": -28.0
+      }
+    },
+    "M01": {
+      "contract": "tasks/transport/M01.json",
+      "hand_mode": "bimanual",
+      "freeze_wrist": false,
+      "tier": "scene_and_signals_ready",
+      "scene_builder": "imported_subtree",
+      "source_scene_xml": "assets/generated/source_tasks/M01/scene.xml",
+      "tracked_bodies": ["car", "electric_toothbrush", "hammer", "shoe", "box"],
+      "controller": "probe",
+      "sim_dt": 0.004,
+      "ctrl_dt": 0.004,
+      "wrist_home": {
+        "left_pos_m": [-0.22, 0.18, 1.04],
+        "left_quat_wxyz": [0.0, 1.0, 0.0, 0.0],
+        "right_pos_m": [0.22, -0.26, 1.04],
+        "right_quat_wxyz": [0.0, 1.0, 0.0, 0.0]
+      },
+      "camera": {
+        "lookat": [0.0, -0.05, 0.84],
+        "distance": 0.90,
+        "azimuth": 128.0,
+        "elevation": -30.0
+      }
+    },
+    "M02": {
+      "contract": "tasks/transport/M02.json",
+      "hand_mode": "bimanual",
+      "freeze_wrist": false,
+      "tier": "scene_and_signals_ready",
+      "scene_builder": "imported_subtree",
+      "source_scene_xml": "assets/generated/source_tasks/M02/scene.xml",
+      "tracked_bodies": ["pliers", "hammer", "tape_measure", "wrench", "toolbox"],
+      "controller": "probe",
+      "sim_dt": 0.004,
+      "ctrl_dt": 0.004,
+      "wrist_home": {
+        "left_pos_m": [-0.20, 0.16, 1.04],
+        "left_quat_wxyz": [0.0, 1.0, 0.0, 0.0],
+        "right_pos_m": [0.20, -0.26, 1.04],
+        "right_quat_wxyz": [0.0, 1.0, 0.0, 0.0]
+      },
+      "camera": {
+        "lookat": [0.0, -0.06, 0.84],
+        "distance": 0.88,
+        "azimuth": 128.0,
+        "elevation": -30.0
+      }
+    },
+    "M03": {
+      "contract": "tasks/transport/M03.json",
+      "hand_mode": "bimanual",
+      "freeze_wrist": false,
+      "tier": "scene_and_signals_ready",
+      "scene_builder": "imported_subtree",
+      "source_scene_xml": "assets/generated/source_tasks/M03/scene.xml",
+      "tracked_bodies": ["block_0", "block_1", "block_2"],
+      "controller": "probe",
+      "sim_dt": 0.004,
+      "ctrl_dt": 0.004,
+      "wrist_home": {
+        "left_pos_m": [-0.16, 0.10, 1.00],
+        "left_quat_wxyz": [0.0, 1.0, 0.0, 0.0],
+        "right_pos_m": [0.12, -0.22, 1.00],
+        "right_quat_wxyz": [0.0, 1.0, 0.0, 0.0]
+      },
+      "camera": {
+        "lookat": [-0.05, -0.12, 0.82],
+        "distance": 0.62,
+        "azimuth": 130.0,
+        "elevation": -28.0
+      }
+    },
+    "P01": {
+      "contract": "tasks/push/P01.json",
+      "hand_mode": "single_right",
+      "freeze_wrist": false,
+      "tier": "scene_and_signals_ready",
+      "scene_builder": "imported_subtree",
+      "source_scene_xml": "assets/generated/source_tasks/P01/scene.xml",
+      "tracked_bodies": ["t", "target_t"],
+      "controller": "probe",
+      "sim_dt": 0.004,
+      "ctrl_dt": 0.004,
+      "wrist_home": {
+        "pos_m": [-0.18, -0.10, 0.96],
+        "quat_wxyz": [0.0, 1.0, 0.0, 0.0]
+      },
+      "camera": {
+        "lookat": [0.03, -0.10, 0.80],
+        "distance": 0.62,
+        "azimuth": 130.0,
+        "elevation": -30.0
+      }
+    },
+    "P02": {
+      "contract": "tasks/push/P02.json",
+      "hand_mode": "single_right",
+      "freeze_wrist": false,
+      "tier": "baseline_verified",
+      "scene_builder": "fetch_slide",
+      "controller": "floating_push_slide_ik",
+      "sim_dt": 0.002,
+      "ctrl_dt": 0.004,
+      "slide": {
+        "table_top_m": 0.75,
+        "puck_xy_m": [-0.12, 0.0],
+        "goal_xy_m": [0.20, 0.0],
+        "puck_radius_m": 0.025,
+        "puck_half_height_m": 0.02,
+        "puck_mass_kg": 2.0,
+        "push_stop_x_m": 0.132,
+        "duration_s": 2.6
+      },
+      "wrist_home": {
+        "pos_m": [-0.24, 0.0, 0.92],
+        "quat_wxyz": [0.0, 1.0, 0.0, 0.0]
+      },
+      "camera": {
+        "lookat": [0.04, 0.0, 0.78],
+        "distance": 0.68,
+        "azimuth": 125.0,
+        "elevation": -28.0
+      }
+    },
+    "P03": {
+      "contract": "tasks/push/P03.json",
+      "hand_mode": "bimanual",
+      "freeze_wrist": false,
+      "tier": "scene_and_signals_ready",
+      "scene_builder": "imported_subtree",
+      "source_scene_xml": "assets/generated/source_tasks/P03/scene.xml",
+      "tracked_bodies": ["cube_0", "cube_1", "cube_2", "broom_shovel", "broom"],
+      "controller": "probe",
+      "sim_dt": 0.004,
+      "ctrl_dt": 0.004,
+      "wrist_home": {
+        "left_pos_m": [-0.20, 0.16, 1.06],
+        "left_quat_wxyz": [0.0, 1.0, 0.0, 0.0],
+        "right_pos_m": [0.22, -0.24, 1.06],
+        "right_quat_wxyz": [0.0, 1.0, 0.0, 0.0]
+      },
+      "camera": {
+        "lookat": [0.02, -0.06, 0.84],
+        "distance": 0.85,
+        "azimuth": 128.0,
+        "elevation": -30.0
+      }
+    },
+    "R01": {
+      "contract": "tasks/tool_rotation/R01.json",
+      "hand_mode": "single_right",
+      "freeze_wrist": false,
+      "tier": "scene_and_signals_ready",
+      "scene_builder": "imported_subtree",
+      "source_scene_xml": "assets/generated/source_tasks/R01/scene.xml",
+      "tracked_bodies": ["nut", "wrench", "bolt"],
+      "tracked_joints": ["nut_hinge"],
+      "controller": "probe",
+      "sim_dt": 0.002,
+      "ctrl_dt": 0.004,
+      "wrist_home": {
+        "pos_m": [0.02, -0.12, 0.96],
+        "quat_wxyz": [0.0, 1.0, 0.0, 0.0]
+      },
+      "camera": {
+        "lookat": [0.03, -0.12, 0.80],
+        "distance": 0.62,
+        "azimuth": 130.0,
+        "elevation": -28.0
+      }
+    },
+    "R02": {
+      "contract": "tasks/tool_rotation/R02.json",
+      "hand_mode": "single_right",
+      "freeze_wrist": false,
+      "tier": "baseline_verified",
+      "scene_builder": "imported_subtree",
+      "source_scene_xml": "assets/generated/source_tasks/R02/scene.xml",
+      "tracked_bodies": ["faucet_base", "faucet_handle_0", "faucet_handle_1"],
+      "tracked_joints": ["joint_0", "joint_1"],
+      "controller": "floating_faucet_sequence_ik",
+      "duration_s": 3.4,
+      "sim_dt": 0.004,
+      "ctrl_dt": 0.004,
+      "wrist_home": {
+        "pos_m": [-0.22, -0.02, 1.02],
+        "quat_wxyz": [0.0, 1.0, 0.0, 0.0]
+      },
+      "camera": {
+        "lookat": [-0.08, -0.10, 0.88],
+        "distance": 0.55,
+        "azimuth": 135.0,
+        "elevation": -26.0
+      }
+    },
+    "R03": {
+      "contract": "tasks/tool_rotation/R03.json",
+      "hand_mode": "single_right",
+      "freeze_wrist": false,
+      "tier": "baseline_verified",
+      "scene_builder": "imported_subtree",
+      "source_scene_xml": "assets/generated/task_proxies/R03/scene.xml",
+      "tracked_bodies": ["frame", "door", "latch"],
+      "tracked_joints": ["door_hinge", "latch"],
+      "controller": "floating_door_unlatch_ik",
+      "duration_s": 3.6,
+      "sim_dt": 0.002,
+      "ctrl_dt": 0.004,
+      "wrist_home": {
+        "pos_m": [-0.12, -0.22, 1.12],
+        "quat_wxyz": [0.70710678, -0.70710678, 0.0, 0.0]
+      },
+      "camera": {
+        "lookat": [0.05, -0.08, 1.00],
+        "distance": 0.95,
+        "azimuth": 125.0,
+        "elevation": -22.0
+      }
+    }
+  }
+}

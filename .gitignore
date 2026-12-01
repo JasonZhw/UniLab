@@ -124,3 +124,7 @@ APPO_HARDWARE_TIMING_ANALYSIS.md
 
 # Training log artifacts (checkpoints, ONNX exports)
 log/
+
+# Runtime-generated floating dexhand MJCF scenes (rebuilt deterministically on demand)
+src/unilab/assets/dexhand/assets/generated/floating_*
+src/unilab/assets/dexhand/**/tmp*.xml

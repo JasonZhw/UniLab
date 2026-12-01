@@ -1,0 +1,291 @@
+{
+  "schema_version": "0.1",
+  "id": "G02",
+  "category": "grasp",
+  "name": "瓶身抓取",
+  "status": "source_reviewed",
+  "intent": "圆柱或近圆柱表面，滑移与抗转动",
+  "source": {
+    "project": "Bench2Dex 21",
+    "kind": "subtask",
+    "relationship": "拆分子任务",
+    "url": "https://github.com/Bench2Dex/Bench2Dex/blob/main/scenes/21_condiment_box_loading.yaml",
+    "revision": "82e04a2a4e5b728a96ccf1ae7a546762d5a260c7",
+    "scoring_code_path": "success/custom/task_21_condiment_box_loading.py",
+    "repository": "https://github.com/Bench2Dex/Bench2Dex",
+    "scoring_code_sha256": "cb1ea1455cfb60359b81c98ae4582dc03c1dd835c90ed91311239c09d2f60cff"
+  },
+  "original_success": {
+    "scope": "whole original task, not the selected standalone grasp subtask",
+    "description": "Use the right hand to place the monosodium glutamate into the box and move the box to the table center; then use the left hand to place the soy sauce into the box, followed by the vinegar.",
+    "terminal_configuration": {
+      "dwell_time_s": 0.5,
+      "raw_condition": {
+        "type": "custom",
+        "evaluator": "success.custom.task_21_condiment_box_loading"
+      }
+    },
+    "stages": [
+      "place_soy_sauce",
+      "place_vinegar",
+      "place_msg"
+    ]
+  },
+  "adaptation_protocol": {
+    "status": "draft",
+    "changes": "extract selected manipulation stage; define independent initial state and end condition",
+    "official_standalone_task": false,
+    "grasp_contact_restrictions": null
+  },
+  "assets": {
+    "manifest": "asset_manifests/G02-bench2dex.json",
+    "availability": "server audit: 8 of 25 unique entry USDs found across six source scenes; see docs/research/bench2dex-server-asset-audit.json; dependencies and per-asset licenses still require verification"
+  },
+  "embodiment": {
+    "original": null,
+    "target": null,
+    "bimanual": null
+  },
+  "difficulty": {
+    "label": null,
+    "validated": false,
+    "dimensions": [
+      "grasp_tolerance",
+      "load_and_com",
+      "torque",
+      "contact_switching",
+      "bimanual_coordination"
+    ],
+    "proposed_band": "introductory",
+    "proposal_note": "设计阶段假设，仅用于覆盖选择；不是实测排序，也不声称同类中严格递增",
+    "rationale": "瓶身提供较长抓持区域，需关注立起与重心",
+    "dimension_notes": {
+      "grasp_tolerance": "瓶身区域，具体直径待锁定",
+      "load_and_com": "重心可能高于夹持点，实际质量待核对",
+      "torque": "竖直保持约束需明确",
+      "contact_switching": "桌面支撑转为手部支撑",
+      "bimanual_coordination": "独立子任务可单手"
+    }
+  },
+  "execution": {
+    "entrypoint": null,
+    "backend": null,
+    "controller": null
+  },
+  "smoke_evidence": null,
+  "baseline_evidence": null,
+  "related_experiment_ids": [],
+  "unilab": {
+    "integrated": false,
+    "revision": null,
+    "evidence": null
+  },
+  "next_step": "固定独立子任务初态和通过条件，核对资产碰撞/质量；原完整任务轨迹不自动视为独立抓取成功基线",
+  "robot_mapping": null,
+  "scene_evidence": null,
+  "contact_structure": "hand-object; object-table -> free",
+  "benchmark": {
+    "protocol_version": "0.1-draft",
+    "status": "draft",
+    "scope": "standalone_draft",
+    "provenance": {
+      "source_project": "Bench2Dex 21",
+      "source_url": "https://github.com/Bench2Dex/Bench2Dex/blob/main/scenes/21_condiment_box_loading.yaml",
+      "source_revision": "82e04a2a4e5b728a96ccf1ae7a546762d5a260c7",
+      "scoring_code_path": "success/custom/task_21_condiment_box_loading.py",
+      "criterion_origin": "proposed",
+      "episode_protocol": "自拟草案：使用记录的终帧判定；保持/动作顺序仅按本配置；不复刻原框架的完整时序累计得分。timeout_s 和采样间隔为本地测试预算，不是原 benchmark 官方时限",
+      "source_score_reference": {
+        "scope": "whole original task, not the selected standalone grasp subtask",
+        "description": "Use the right hand to place the monosodium glutamate into the box and move the box to the table center; then use the left hand to place the soy sauce into the box, followed by the vinegar.",
+        "terminal_configuration": {
+          "dwell_time_s": 0.5,
+          "raw_condition": {
+            "type": "custom",
+            "evaluator": "success.custom.task_21_condiment_box_loading"
+          }
+        },
+        "stages": [
+          "place_soy_sauce",
+          "place_vinegar",
+          "place_msg"
+        ]
+      },
+      "source_score_ported": false
+    },
+    "scene": {
+      "objects": [
+        "condiment_bottle"
+      ],
+      "asset_manifest": "asset_manifests/G02-bench2dex.json",
+      "robot_reference": null,
+      "target_robot": null,
+      "initial_state": {
+        "mode": "proposed_reset",
+        "description": "从源资产选取目标对象置于支撑面，机械臂从无接触姿态开始；独立子任务布局、手型及数值位置待确定",
+        "layout_ref": null,
+        "seed": 0,
+        "randomization_enabled": false,
+        "transforms": null
+      },
+      "asset_parameters": "质量、惯量、摩擦、碰撞形状来自固定资产版本；尚未核对的数值不补猜测值"
+    },
+    "episode": {
+      "timeout_s": 60.0,
+      "max_sample_gap_s": 0.1,
+      "source_step_limit": null,
+      "source_step_unit": null
+    },
+    "initial": {
+      "signal": "height_gain_m",
+      "op": "eq",
+      "value": 0.0
+    },
+    "signals": {
+      "height_gain_m": {
+        "type": "number",
+        "unit": "m",
+        "definition": "目标对象原点世界 Z 相对本次 reset 原点 Z 的增量",
+        "origin": "proposed"
+      },
+      "speed_m_s": {
+        "type": "number",
+        "unit": "m/s",
+        "definition": "目标物体质心线速度范数",
+        "origin": "proposed"
+      },
+      "hand_contact": {
+        "type": "boolean",
+        "unit": "bool",
+        "definition": "当前指定操作手与目标对象存在有效接触；支撑面接触不能代替手接触",
+        "origin": "proposed"
+      },
+      "dropped": {
+        "type": "boolean",
+        "unit": "bool",
+        "definition": "本 episode 曾 height_gain_m>=0.05，随后任意帧 height_gain_m<0.02；事件一旦发生保持 true",
+        "origin": "proposed"
+      },
+      "tilt_deg": {
+        "type": "number",
+        "unit": "deg",
+        "definition": "指定直立轴（瓶）或锅面法向（锅）与 reset 方向的夹角",
+        "origin": "proposed"
+      }
+    },
+    "success": {
+      "mode": "hold",
+      "hold_s": 1.0,
+      "rule": {
+        "all": [
+          {
+            "signal": "height_gain_m",
+            "op": "ge",
+            "value": 0.05
+          },
+          {
+            "signal": "speed_m_s",
+            "op": "le",
+            "value": 0.05
+          },
+          {
+            "signal": "hand_contact",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "signal": "tilt_deg",
+            "op": "le",
+            "value": 15
+          }
+        ]
+      }
+    },
+    "failures": [
+      {
+        "name": "dropped_after_lift",
+        "rule": {
+          "signal": "dropped",
+          "op": "eq",
+          "value": true
+        }
+      }
+    ],
+    "stages": [
+      {
+        "name": "lifted",
+        "rule": {
+          "signal": "height_gain_m",
+          "op": "ge",
+          "value": 0.05
+        }
+      },
+      {
+        "name": "held_by_hand",
+        "rule": {
+          "signal": "hand_contact",
+          "op": "eq",
+          "value": true
+        }
+      }
+    ],
+    "metrics": [
+      {
+        "name": "tilt_deg_max",
+        "signal": "tilt_deg",
+        "reduce": "max"
+      },
+      {
+        "name": "height_gain_m_final",
+        "signal": "height_gain_m",
+        "reduce": "final"
+      },
+      {
+        "name": "height_gain_m_max",
+        "signal": "height_gain_m",
+        "reduce": "max"
+      },
+      {
+        "name": "speed_m_s_final",
+        "signal": "speed_m_s",
+        "reduce": "final"
+      },
+      {
+        "name": "hand_contact_final",
+        "signal": "hand_contact",
+        "reduce": "final"
+      },
+      {
+        "name": "dropped_final",
+        "signal": "dropped",
+        "reduce": "final"
+      }
+    ],
+    "physics_observation_requests": {
+      "contact_force_n": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "penetration_m": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "slip_m_s": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "step_time_s": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "note": "这些是采集接口需求，不是已采集数值；吞吐测评另设预热、同步和渲染开关"
+    },
+    "readiness": {
+      "live_adapter_verified": false,
+      "geometry_binding": "pending",
+      "scene_launch_ready": false,
+      "threshold_calibration": "pending"
+    },
+    "failure_policy": "自拟独立抓取协议：先抬升再低于 2 cm 记掉落硬失败；允许抓取前接近。全部距离、速度和保持阈值待试跑校准"
+  }
+}

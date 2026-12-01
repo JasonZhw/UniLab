@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "title": "UniSim Multi-Engine Dexterous Manipulation & Physics OKR Evaluation Suite",
+  "reference_backend": "mujoco",
+  "default_robot": "sharpa",
+  "default_kinematics": "mujoco_dls",
+  "presets": {
+    "quick": {
+      "description": "Fast CI / developer iteration preset (~30s per active engine) covering all 5 analytical accuracy tests, 2 stability sweeps, 3 throughput contact tiers, and representative tasks across all 6 manipulation categories.",
+      "accuracy_cases": ["all"],
+      "stability_tasks": ["H01", "G01"],
+      "stability_dts": [0.001, 0.002, 0.004, 0.005, 0.010, 0.020],
+      "stability_reset_cycles": 15,
+      "throughput_num_envs": [1, 4, 16, 64],
+      "throughput_warmup_steps": 6,
+      "throughput_timed_steps": 30,
+      "dex_tasks": ["G01", "G04", "H01", "H02", "I01", "M01", "P02", "R01"],
+      "dex_smoke_only": false,
+      "video_sample_tasks": ["H02", "G01"]
+    },
+    "full": {
+      "description": "Complete OKR release benchmark covering all 5 analytical accuracy tests, multi-category stability sweeps, wide parallel throughput scaling, and all 21 dexterous manipulation tasks.",
+      "accuracy_cases": ["all"],
+      "stability_tasks": ["H01", "G01", "I01", "M03"],
+      "stability_dts": [0.001, 0.002, 0.004, 0.005, 0.010, 0.020],
+      "stability_reset_cycles": 50,
+      "throughput_num_envs": [1, 8, 32, 128, 512],
+      "throughput_warmup_steps": 12,
+      "throughput_timed_steps": 60,
+      "dex_tasks": [
+        "G01", "G02", "G03", "G04", "G05", "G06",
+        "H01", "H02", "H03",
+        "I01", "I02", "I03",
+        "M01", "M02", "M03",
+        "P01", "P02", "P03",
+        "R01", "R02", "R03"
+      ],
+      "dex_smoke_only": false,
+      "video_sample_tasks": ["G01", "H02", "I01", "P02", "R01"]
+    }
+  }
+}

@@ -1,0 +1,195 @@
+{
+  "schema_version": "0.1",
+  "id": "P02",
+  "category": "push",
+  "name": "推滑物体到目标",
+  "status": "smoke_executed",
+  "intent": "离手后滑动距离，摩擦与动量",
+  "source": {
+    "project": "Gymnasium Robotics Fetch Slide",
+    "kind": "original",
+    "relationship": "原任务候选，需改灵巧手",
+    "url": "https://robotics.farama.org/envs/fetch/slide/",
+    "revision": "1584a17727f521b2a0225d46048d62bf8efe10f4",
+    "scoring_code_path": "gymnasium_robotics/envs/fetch/fetch_env.py",
+    "repository": "https://github.com/Farama-Foundation/Gymnasium-Robotics",
+    "scoring_code_sha256": "de1f51690d0aa754ab99412ba3e23cebdc96351746b4d141e46260bbd21d1844"
+  },
+  "original_success": {
+    "description": "物体位置与目标位置欧氏距离<0.05m；当前是原夹爪环境，不是灵巧手迁移版",
+    "environment_id": "FetchSlide-v4",
+    "episode_scoring_note": "工程使用终帧原成功判据，并另存过程是否曾成功；不自动复刻任何论文的多episode聚合规则"
+  },
+  "adaptation_protocol": null,
+  "assets": {
+    "provider": "gymnasium-robotics==1.4.1 package envs/assets",
+    "availability": "Fetch Slide source MJCF and asset license pinned; puck and tabletop parameters are checked in the adapted UniLab diagnostic",
+    "license_status": "retain bundled asset-specific license files; not blanket MIT attribution",
+    "manifest": "asset_manifests/P02-fetch-slide-mjcf.json"
+  },
+  "embodiment": {
+    "original": "Fetch with parallel gripper",
+    "target": null,
+    "bimanual": null
+  },
+  "difficulty": {
+    "label": null,
+    "validated": false,
+    "dimensions": [
+      "grasp_tolerance",
+      "load_and_com",
+      "torque",
+      "contact_switching",
+      "bimanual_coordination"
+    ],
+    "proposed_band": "intermediate",
+    "proposal_note": "设计阶段假设，仅用于覆盖选择；不是实测排序，也不声称同类中严格递增",
+    "rationale": "滑动任务需要处理脱离手接触后的惯性",
+    "dimension_notes": {
+      "grasp_tolerance": "接触点影响释放速度",
+      "load_and_com": "质量和桌面摩擦控制滑动",
+      "torque": "目标主要是位置，不能自行加入姿态评分",
+      "contact_switching": "碰撞/推动后脱离",
+      "bimanual_coordination": "原Fetch单臂夹爪；灵巧手待适配"
+    }
+  },
+  "execution": {
+    "entrypoint": "python -m dexbench run --profile profiles/P02-source.json --output runs/<new-run>",
+    "backend": "MuJoCo via Gymnasium Robotics",
+    "controller": "zero/random/replay smoke only; no success baseline"
+  },
+  "smoke_evidence": {
+    "receipt": "docs/evidence/P02-runtime-receipt.json",
+    "runs": [
+      "P02_zero_seed0",
+      "P02_random_seed0",
+      "P02_random_seed1"
+    ],
+    "execution_completed": true,
+    "task_outcomes": "all failure under untrained zero/random controls",
+    "proves_success_baseline": false
+  },
+  "baseline_evidence": null,
+  "related_experiment_ids": [],
+  "unilab": {
+    "integrated": false,
+    "revision": null,
+    "evidence": null
+  },
+  "next_step": "对齐 Fetch Slide 原始随机 reset 和目标位置、灵巧手击球策略，再接实际位置误差信号；桌面高度和机器人不同需单独标定",
+  "robot_mapping": {
+    "receipt": "docs/evidence/P02-runtime-receipt.json",
+    "mapping_field": "backend.joint_mapping",
+    "action_space_field": "backend.action_shape",
+    "note": "source embodiment mapping, not target-hand retargeting"
+  },
+  "scene_evidence": {
+    "load": "docs/evidence/P02-runtime-receipt.json",
+    "reset": "docs/evidence/test-suite.log; test_all_source_environments_reset_repeatably"
+  },
+  "contact_structure": "gripper/object -> object-table slide",
+  "benchmark": {
+    "protocol_version": "0.1-draft",
+    "status": "draft",
+    "scope": "source_terminal_predicate_draft",
+    "provenance": {
+      "source_project": "Gymnasium Robotics Fetch Slide",
+      "source_url": "https://robotics.farama.org/envs/fetch/slide/",
+      "source_revision": "1584a17727f521b2a0225d46048d62bf8efe10f4",
+      "scoring_code_path": "gymnasium_robotics/envs/fetch/fetch_env.py",
+      "criterion_origin": "source",
+      "episode_protocol": "自拟草案：使用记录的终帧判定；保持/动作顺序仅按本配置；不复刻原框架的完整时序累计得分。timeout_s 和采样间隔为本地测试预算，不是原 benchmark 官方时限",
+      "source_score_reference": {
+        "description": "物体位置与目标位置欧氏距离<0.05m；当前是原夹爪环境，不是灵巧手迁移版",
+        "environment_id": "FetchSlide-v4",
+        "episode_scoring_note": "工程使用终帧原成功判据，并另存过程是否曾成功；不自动复刻任何论文的多episode聚合规则"
+      },
+      "source_score_ported": false
+    },
+    "scene": {
+      "objects": [
+        "object",
+        "goal"
+      ],
+      "asset_manifest": "asset_manifests/P02-fetch-slide-mjcf.json",
+      "robot_reference": "Fetch with parallel gripper",
+      "target_robot": null,
+      "initial_state": {
+        "mode": "source_reset",
+        "description": "沿用固定版本原任务 reset/layout 与物体尺度，保存实际初态；目标手型和随机范围另行标定",
+        "layout_ref": null,
+        "seed": 0,
+        "randomization_enabled": false,
+        "transforms": null
+      },
+      "asset_parameters": "质量、惯量、摩擦、碰撞形状来自固定资产版本；尚未核对的数值不补猜测值"
+    },
+    "episode": {
+      "timeout_s": 60.0,
+      "max_sample_gap_s": 0.1,
+      "source_step_limit": null,
+      "source_step_unit": null
+    },
+    "initial": null,
+    "signals": {
+      "position_error_m": {
+        "type": "number",
+        "unit": "m",
+        "definition": "物体原位置目标 achieved_goal 与 desired_goal 的三维欧氏距离",
+        "origin": "source"
+      }
+    },
+    "success": {
+      "mode": "final",
+      "rule": {
+        "signal": "position_error_m",
+        "op": "lt",
+        "value": 0.05
+      }
+    },
+    "failures": [],
+    "stages": [
+      {
+        "name": "terminal_condition",
+        "rule": {
+          "signal": "position_error_m",
+          "op": "lt",
+          "value": 0.05
+        }
+      }
+    ],
+    "metrics": [
+      {
+        "name": "position_error_m_final",
+        "signal": "position_error_m",
+        "reduce": "final"
+      }
+    ],
+    "physics_observation_requests": {
+      "contact_force_n": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "penetration_m": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "slip_m_s": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "step_time_s": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "note": "这些是采集接口需求，不是已采集数值；吞吐测评另设预热、同步和渲染开关"
+    },
+    "readiness": {
+      "live_adapter_verified": false,
+      "geometry_binding": "pending",
+      "scene_launch_ready": false,
+      "threshold_calibration": "source predicate parameters retained; adapter parity pending"
+    },
+    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败"
+  }
+}

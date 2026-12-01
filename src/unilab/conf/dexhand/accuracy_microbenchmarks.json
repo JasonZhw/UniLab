@@ -1,0 +1,135 @@
+{
+  "schema_version": "1.0",
+  "scope": "physical_accuracy_vs_analytical_truth",
+  "description": "Closed-form analytical ground-truth physics micro-benchmarks executed through UniLab ManagerBasedRlEnv / UniSim SimBackend for cross-engine solver accuracy validation and dexterous task root-cause attribution.",
+  "benchmarks": {
+    "P_ACC_01": {
+      "id": "P_ACC_01",
+      "name": "Coulomb Friction Ramp Stick & Slip",
+      "zh_name": "斜面库仑摩擦临界角与滑移真值",
+      "related_dex_tasks": ["P01", "P02", "P03", "M01", "M02", "M03"],
+      "diagnostic_target": "Tangential friction cone accuracy, static friction creep, and kinetic sliding acceleration",
+      "sim_dt": 0.002,
+      "ctrl_dt": 0.002,
+      "params": {
+        "gravity_m_s2": 9.81,
+        "mu": 0.5,
+        "box_mass_kg": 0.5,
+        "box_half_extents_m": [0.04, 0.04, 0.02],
+        "stick_angle_deg": 20.0,
+        "slide_angle_deg": 38.0,
+        "stick_duration_s": 0.8,
+        "slide_duration_s": 0.7,
+        "settle_ignore_s": 0.04
+      },
+      "thresholds": {
+        "max_stick_creep_m": 0.002,
+        "max_slide_rmse_m": 0.015,
+        "max_effective_mu_error": 0.05
+      }
+    },
+    "P_ACC_02": {
+      "id": "P_ACC_02",
+      "name": "Symmetric Pinch Grasp Critical Load & Pullout",
+      "zh_name": "双指恒法向力夹持抗滑与过载滑脱真值",
+      "related_dex_tasks": ["G01", "G02", "G03", "G04", "G05", "G06", "H01", "H02", "H03"],
+      "diagnostic_target": "Multi-contact normal-to-tangential force coupling (F_t <= 2 * mu * F_n) under opposing finger compliance",
+      "sim_dt": 0.002,
+      "ctrl_dt": 0.002,
+      "params": {
+        "gravity_m_s2": 9.81,
+        "mu": 0.5,
+        "finger_kp_n_per_m": 200.0,
+        "finger_damping_ns_per_m": 12.0,
+        "squeeze_cmd_m": 0.025,
+        "light_mass_kg": 0.24,
+        "heavy_mass_kg": 0.85,
+        "duration_s": 0.65,
+        "eval_window_start_s": 0.15,
+        "eval_window_end_s": 0.55
+      },
+      "thresholds": {
+        "max_light_hold_slip_m": 0.004,
+        "min_heavy_slip_m": 0.020,
+        "max_pullout_force_rel_error": 0.20
+      }
+    },
+    "P_ACC_03": {
+      "id": "P_ACC_03",
+      "name": "Ballistic Free-Fall Impact & Static Contact Penetration",
+      "zh_name": "自由落体冲击能量守恒与静平衡法向穿透深度",
+      "related_dex_tasks": ["G01", "G05", "M01", "M02", "M03"],
+      "diagnostic_target": "Symplectic/implicit time-stepping accuracy, passive impact energy dissipation, and static contact compliance delta_eq",
+      "sim_dt": 0.002,
+      "ctrl_dt": 0.002,
+      "params": {
+        "gravity_m_s2": 9.81,
+        "sphere_radius_m": 0.04,
+        "drop_clearance_m": 0.30,
+        "drop_mass_kg": 0.50,
+        "static_heavy_mass_kg": 2.00,
+        "drop_duration_s": 0.70,
+        "static_duration_s": 0.50
+      },
+      "thresholds": {
+        "max_freefall_rmse_m": 0.0025,
+        "max_restitution_overshoot": 1.0,
+        "max_static_penetration_m": 0.002
+      }
+    },
+    "P_ACC_04": {
+      "id": "P_ACC_04",
+      "name": "Articulated Hinge Viscous Damping & Dry Frictionloss",
+      "zh_name": "关节粘性阻尼阶跃响应与干摩擦死区真值",
+      "related_dex_tasks": ["R01", "R02", "R03"],
+      "diagnostic_target": "Joint inertia compilation, viscous damping ODE accuracy, and dry frictionloss deadband fidelity",
+      "sim_dt": 0.002,
+      "ctrl_dt": 0.002,
+      "params": {
+        "inertia_kg_m2": 0.02,
+        "kp_nm_per_rad": 2.0,
+        "damping_nms_per_rad": 0.24,
+        "step_cmd_rad": 1.0,
+        "damped_duration_s": 1.0,
+        "dry_frictionloss_nm": 0.30,
+        "dry_damping_nms_per_rad": 0.45,
+        "sub_deadband_cmd_rad": 0.10,
+        "super_deadband_cmd_rad": 0.50,
+        "deadband_phase_s": 0.60
+      },
+      "thresholds": {
+        "max_damped_ode_rmse_rad": 0.025,
+        "max_sub_deadband_creep_rad": 0.015,
+        "max_super_deadband_band_err_rad": 0.030
+      }
+    },
+    "P_ACC_05": {
+      "id": "P_ACC_05",
+      "name": "Precision Peg-in-Hole Clearance & Non-Tunneling",
+      "zh_name": "精密插孔间隙（1.0mm / 0.2mm）导通与防隧穿真值",
+      "related_dex_tasks": ["I01", "I02", "I03"],
+      "diagnostic_target": "Contact margin bloat, sub-millimeter clearance jamming, and rim collision non-tunneling",
+      "sim_dt": 0.002,
+      "ctrl_dt": 0.002,
+      "params": {
+        "gravity_m_s2": 9.81,
+        "hole_width_m": 0.030,
+        "socket_floor_z_m": 0.010,
+        "socket_rim_z_m": 0.070,
+        "peg_length_m": 0.060,
+        "peg_mass_kg": 0.20,
+        "clearance_1mm_peg_width_m": 0.0280,
+        "clearance_0p2mm_peg_width_m": 0.0296,
+        "oversize_peg_width_m": 0.0340,
+        "duration_s": 0.65
+      },
+      "thresholds": {
+        "min_1mm_insertion_depth_m": 0.055,
+        "min_0p2mm_insertion_depth_m": 0.055,
+        "max_steady_floor_penetration_m": 0.002,
+        "max_impact_floor_compression_m": 0.009,
+        "max_oversize_rim_sink_m": 0.003
+      }
+    }
+  }
+}

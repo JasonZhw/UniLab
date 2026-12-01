@@ -1,0 +1,233 @@
+{
+  "schema_version": "0.1",
+  "id": "R02",
+  "category": "tool_rotation",
+  "name": "开关水龙头",
+  "status": "source_reviewed",
+  "intent": "关节约束下的转动与接触",
+  "source": {
+    "project": "Bench2Dex 67",
+    "kind": "subtask",
+    "relationship": "拆分子任务，需核验实际关节动作",
+    "url": "https://github.com/Bench2Dex/Bench2Dex/blob/main/scenes/67_faucet_cup_water_fill.yaml",
+    "revision": "82e04a2a4e5b728a96ccf1ae7a546762d5a260c7",
+    "scoring_code_path": "success/custom/task_67_faucet_cup_water_fill.py",
+    "repository": "https://github.com/Bench2Dex/Bench2Dex",
+    "scoring_code_sha256": "b01cae0bd1034f5a22cb7cf2d1590be169fd8644035cd420118d6e5c9fd15834"
+  },
+  "original_success": {
+    "scope": "whole original task, not the selected standalone grasp subtask",
+    "description": "Use the left hand to first place the spoon into the mug, use the right hand to place the mug under the faucet, use the left hand to open the faucet to fill the mug and then close it, and use the right hand to place the mug onto the tray.",
+    "terminal_configuration": {
+      "dwell_time_s": 3.0,
+      "raw_condition": {
+        "type": "custom",
+        "evaluator": "success.custom.task_67_faucet_cup_water_fill"
+      }
+    },
+    "stages": [
+      "spoon_in_mug",
+      "mug_under_faucet",
+      "faucet_open_close",
+      "mug_on_tray"
+    ],
+    "code_note": "Executed constants in reviewed evaluator: joint_0 open >=1.0 and close <0.52; header comment has stale 1.5/0.2. Mug must remain under spout through cycle. This is a state proxy, not verified fluid simulation"
+  },
+  "adaptation_protocol": {
+    "status": "draft",
+    "changes": "extract selected manipulation stage; define independent initial state and end condition",
+    "official_standalone_task": false,
+    "grasp_contact_restrictions": null
+  },
+  "assets": {
+    "manifest": "asset_manifests/R02-bench2dex.json",
+    "availability": "Bench2Dex/Assets 固定版本中水龙头的 10 个 USD/URDF 相关文件已逐项校验；转换成 MuJoCo 多凸块接触的 UniLab 诊断场景",
+    "license_status": "公开数据集页面未写明独立资产许可；按需下载，不在本仓库再分发原始模型"
+  },
+  "embodiment": {
+    "original": null,
+    "target": null,
+    "bimanual": null
+  },
+  "difficulty": {
+    "label": null,
+    "validated": false,
+    "dimensions": [
+      "grasp_tolerance",
+      "load_and_com",
+      "torque",
+      "contact_switching",
+      "bimanual_coordination"
+    ],
+    "proposed_band": "intermediate",
+    "proposal_note": "设计阶段假设，仅用于覆盖选择；不是实测排序，也不声称同类中严格递增",
+    "rationale": "操作被动水龙头关节",
+    "dimension_notes": {
+      "grasp_tolerance": "把手接触区",
+      "load_and_com": "关节阻尼/惯性按原资产",
+      "torque": "需转动到开与关阈值",
+      "contact_switching": "开关过程接触可能变化",
+      "bimanual_coordination": "原流程双手，独立开关子任务待定义"
+    }
+  },
+  "execution": {
+    "entrypoint": null,
+    "backend": null,
+    "controller": null
+  },
+  "smoke_evidence": null,
+  "baseline_evidence": null,
+  "related_experiment_ids": [],
+  "unilab": {
+    "integrated": false,
+    "revision": null,
+    "evidence": null
+  },
+  "next_step": "给 Wuji 编写接触把手、开启再关闭的控制器；核对 PhysX 与 MuJoCo 的质量、接触及 reset 差异，完成整回合评分验证",
+  "robot_mapping": null,
+  "scene_evidence": {
+    "load": "docs/evidence/source-task-assets-20261126/R02/receipt.json",
+    "scene": "docs/evidence/source-task-assets-20261126/R02/scene.png",
+    "signal": "docs/evidence/source-task-assets-20261126/R02/traces.json",
+    "note": "两环境短探针，任务成功仍为 unknown；另有直接关节施力视频，仅验证机构可动"
+  },
+  "contact_structure": "hand-handle; handle-joint",
+  "benchmark": {
+    "protocol_version": "0.1-draft",
+    "status": "draft",
+    "scope": "standalone_draft",
+    "provenance": {
+      "source_project": "Bench2Dex 67",
+      "source_url": "https://github.com/Bench2Dex/Bench2Dex/blob/main/scenes/67_faucet_cup_water_fill.yaml",
+      "source_revision": "82e04a2a4e5b728a96ccf1ae7a546762d5a260c7",
+      "scoring_code_path": "success/custom/task_67_faucet_cup_water_fill.py",
+      "criterion_origin": "adapted_source_thresholds",
+      "episode_protocol": "自拟草案：使用记录的终帧判定；保持/动作顺序仅按本配置；不复刻原框架的完整时序累计得分。timeout_s 和采样间隔为本地测试预算，不是原 benchmark 官方时限",
+      "source_score_reference": {
+        "scope": "whole original task, not the selected standalone grasp subtask",
+        "description": "Use the left hand to first place the spoon into the mug, use the right hand to place the mug under the faucet, use the left hand to open the faucet to fill the mug and then close it, and use the right hand to place the mug onto the tray.",
+        "terminal_configuration": {
+          "dwell_time_s": 3.0,
+          "raw_condition": {
+            "type": "custom",
+            "evaluator": "success.custom.task_67_faucet_cup_water_fill"
+          }
+        },
+        "stages": [
+          "spoon_in_mug",
+          "mug_under_faucet",
+          "faucet_open_close",
+          "mug_on_tray"
+        ],
+        "code_note": "Executed constants in reviewed evaluator: joint_0 open >=1.0 and close <0.52; header comment has stale 1.5/0.2. Mug must remain under spout through cycle. This is a state proxy, not verified fluid simulation"
+      },
+      "source_score_ported": false,
+      "adaptation": "只测水龙头关节开关周期，移除了原整任务的杯子、勺子与接水约束；不判断流体或水量"
+    },
+    "scene": {
+      "objects": [
+        "faucet"
+      ],
+      "asset_manifest": "asset_manifests/R02-bench2dex.json",
+      "robot_reference": null,
+      "target_robot": null,
+      "initial_state": {
+        "mode": "proposed_reset",
+        "description": "joint_0<0.52rad，机械臂无接触，保留源关节轴、限位与碰撞，独立布局待绑定",
+        "layout_ref": null,
+        "seed": 0,
+        "randomization_enabled": false,
+        "transforms": null
+      },
+      "asset_parameters": "质量、惯量、摩擦、碰撞形状来自固定资产版本；尚未核对的数值不补猜测值"
+    },
+    "episode": {
+      "timeout_s": 60.0,
+      "max_sample_gap_s": 0.1,
+      "source_step_limit": null,
+      "source_step_unit": null
+    },
+    "initial": {
+      "signal": "faucet_joint_rad",
+      "op": "lt",
+      "value": 0.52
+    },
+    "signals": {
+      "faucet_joint_rad": {
+        "type": "number",
+        "unit": "rad",
+        "definition": "源 faucet joint_0 的实际角度；使用源代码执行阈值1.0/0.52，不使用过时注释1.5/0.2",
+        "origin": "source"
+      }
+    },
+    "success": {
+      "mode": "sequence",
+      "rule": {
+        "signal": "faucet_joint_rad",
+        "op": "lt",
+        "value": 0.52
+      },
+      "sequence": [
+        {
+          "signal": "faucet_joint_rad",
+          "op": "ge",
+          "value": 1.0
+        },
+        {
+          "signal": "faucet_joint_rad",
+          "op": "lt",
+          "value": 0.52
+        }
+      ]
+    },
+    "failures": [],
+    "stages": [
+      {
+        "name": "closed_at_end",
+        "rule": {
+          "signal": "faucet_joint_rad",
+          "op": "lt",
+          "value": 0.52
+        }
+      }
+    ],
+    "metrics": [
+      {
+        "name": "faucet_joint_rad_final",
+        "signal": "faucet_joint_rad",
+        "reduce": "final"
+      },
+      {
+        "name": "faucet_joint_rad_max",
+        "signal": "faucet_joint_rad",
+        "reduce": "max"
+      }
+    ],
+    "physics_observation_requests": {
+      "contact_force_n": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "penetration_m": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "slip_m_s": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "step_time_s": {
+        "required_for_score": false,
+        "missing_value": null
+      },
+      "note": "这些是采集接口需求，不是已采集数值；吞吐测评另设预热、同步和渲染开关"
+    },
+    "readiness": {
+      "live_adapter_verified": false,
+      "geometry_binding": "pending",
+      "scene_launch_ready": false,
+      "threshold_calibration": "pending"
+    },
+    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败"
+  }
+}
