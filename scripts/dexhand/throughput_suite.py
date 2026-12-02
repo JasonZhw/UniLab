@@ -260,7 +260,9 @@ def run_throughput_suite(
 
     t0 = time.perf_counter()
     tier_reports: list[dict[str, Any]] = []
+    skipped_tiers: list[dict[str, str]] = []
     peak_sps_overall = 0.0
+    last_exc: Exception | None = None
 
     for tier in selected_tiers:
         tape = _precompute_action_tape(
@@ -270,18 +272,24 @@ def run_throughput_suite(
             tape_length=max(40, timed_steps),
         )
         points: list[dict[str, Any]] = []
-        for n_env in env_counts:
-            pt = benchmark_tier_point(
-                tier,
-                sim_backend=sim_backend,
-                robot_kind=robot_kind,
-                num_envs=n_env,
-                warmup_steps=warmup_steps,
-                timed_steps=timed_steps,
-                action_tape_np=tape,
-            )
-            peak_sps_overall = max(peak_sps_overall, float(pt["total_sps"]))
-            points.append(pt)
+        try:
+            for n_env in env_counts:
+                pt = benchmark_tier_point(
+                    tier,
+                    sim_backend=sim_backend,
+                    robot_kind=robot_kind,
+                    num_envs=n_env,
+                    warmup_steps=warmup_steps,
+                    timed_steps=timed_steps,
+                    action_tape_np=tape,
+                )
+                peak_sps_overall = max(peak_sps_overall, float(pt["total_sps"]))
+                points.append(pt)
+        except (NotImplementedError, RuntimeError, ValueError) as exc:
+            last_exc = exc
+            if not points:
+                skipped_tiers.append({"tier_id": tier["tier_id"], "reason": str(exc)})
+                continue
 
         base_sps = points[0]["total_sps"] if points else 1.0
         peak_pt = max(points, key=lambda x: x["total_sps"])
@@ -298,6 +306,9 @@ def run_throughput_suite(
                 "points": points,
             }
         )
+
+    if not tier_reports and last_exc is not None:
+        raise last_exc
 
     # Quantify heavy-contact penalty ratio (T2 peak SPS / T0 peak SPS)
     by_id = {t["tier_id"]: t for t in tier_reports}
@@ -322,6 +333,7 @@ def run_throughput_suite(
         "peak_total_sps": round(peak_sps_overall, 2),
         "heavy_vs_zero_contact_sps_ratio": contact_scaling_retention,
         "wall_time_s": round(time.perf_counter() - t0, 3),
+        "skipped_tiers": skipped_tiers,
         "tiers": tier_reports,
     }
     (output_dir / "throughput_summary.json").write_text(

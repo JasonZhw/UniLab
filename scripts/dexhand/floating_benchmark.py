@@ -55,6 +55,7 @@ from scripts.dexhand.physics_backend import (
     SUPPORTED_PHYSICS_BACKENDS,
     create_benchmark_env,
     inspect_all_physics_backends,
+    resolve_entity_body_names,
     synchronize_backend,
 )
 
@@ -152,7 +153,8 @@ class FloatingTaskPlaybackSession:
     def read_world_state(self) -> dict[str, Any]:
         joints = self.env.scene.read_plan.joint_tensor_view(self.env.scene["robot"])
         bodies = self.env.scene.read_plan.body_tensor_view(
-            self.env.scene["objects"], self.entity_bodies
+            self.env.scene["objects"],
+            resolve_entity_body_names(self.env, "objects", self.entity_bodies),
         )
         mech = (
             self.env.scene.read_plan.joint_tensor_view(self.env.scene["objects"]).joint_pos.detach().cpu().numpy().copy()

@@ -5,7 +5,12 @@ dist/
 *.egg-info/
 
 # uv
+.venv
 .venv/
+.venv-*/
+dexhand_main/
+dexhand_newton/
+.warp-cache/
 .python-version
 
 # Local secrets and credentials

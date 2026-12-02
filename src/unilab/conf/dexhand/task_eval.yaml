@@ -1,0 +1,29 @@
+# Single-config task launcher and multi-backend evaluator for unilab.tasks.dexhand.
+#
+# Usage examples (from /home/jason77/UniLab):
+#   1) Run with this config file directly:
+#      dexhand_main/bin/python scripts/dexhand/eval_task.py
+#   2) Switch physics backend or open interactive viewer via CLI overrides:
+#      dexhand_main/bin/python scripts/dexhand/eval_task.py sim=mjwarp render_mode=interactive
+#   3) Compare multiple physics backends head-to-head on the same task:
+#      dexhand_main/bin/python scripts/dexhand/eval_task.py backends=[mujoco,motrix,mjwarp,mtxwarp,newton]
+
+task: G01
+robot: sharpa
+kinematics: mujoco_dls
+
+# Single-backend target (used when `backends` is empty).
+sim: mujoco
+
+# Optional list of backends for head-to-head comparison; leave [] for single-backend run.
+backends: []
+reference_backend: mujoco
+replay_reference_actions: true
+
+# Rendering & rollout settings: interactive | record | none
+render_mode: record
+num_envs: 2
+warmup_steps: 8
+steps: null
+job_timeout_s: 240.0
+output_dir: runs/task_eval

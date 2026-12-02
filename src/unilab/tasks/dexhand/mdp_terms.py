@@ -80,7 +80,8 @@ class SourceGeometry(ObjectPose):
 
     def __init__(self, cfg: Any, env: Any) -> None:
         super().__init__(cfg, env)
-        if self.tensor_body_names != ("tube0", "tube1", "tube2", "slot"):
+        unprefixed = tuple(b.split("/", 1)[-1] for b in self.tensor_body_names)
+        if unprefixed != ("tube0", "tube1", "tube2", "slot"):
             raise ValueError("Source geometry requires tube0, tube1, tube2, slot in order")
         self.tube_bbox, self.rack_bbox = source_boxes(env.device)
 
@@ -99,11 +100,34 @@ class SourceGeometryCount(SourceGeometry):
         return self.checks(env).all(dim=-1).sum(dim=-1).float()
 
 
+def reset_mapped_entities_to_default(env: Any, env_ids: torch.Tensor) -> None:
+    """Restore default root and joint states per entity for composed ``entity_assets`` scenes."""
+    dev = torch.device(env.device)
+    reset_mask = env.event_term_mask_buffer.scatter(env_ids)
+    origins = env.scene.env_origins(dev)
+    for ent_name in env.scene.entities:
+        asset = env.scene[ent_name]
+        try:
+            root_states = asset.data.default_root_state(dev).clone()
+            root_states[:, 0:3] = root_states[:, 0:3] + origins.to(dtype=root_states.dtype)
+            asset.write_root_state_tensor_to_sim(root_states, reset_mask)
+        except (NotImplementedError, ValueError):
+            pass
+        try:
+            if asset.joint_names:
+                qpos = asset.data.default_joint_pos(dev).clone()
+                qvel = asset.data.default_joint_vel(dev).clone()
+                asset.write_joint_state_to_sim_mask(qpos, qvel, reset_mask)
+        except (NotImplementedError, ValueError):
+            pass
+
+
 __all__ = [
     "DexMeanHeight",
     "DexObjectState",
     "ObjectPose",
     "SourceGeometry",
     "SourceGeometryCount",
+    "reset_mapped_entities_to_default",
     "source_boxes",
 ]

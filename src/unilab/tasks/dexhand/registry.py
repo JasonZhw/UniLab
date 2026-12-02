@@ -14,7 +14,7 @@ SUPPORTED_MODES: tuple[str, ...] = ("single_right", "single_left", "bimanual")
 
 FLOATING_REGISTRY_PATH: Path = DEXHAND_CONF_ROOT / "floating_tasks.json"
 ACCURACY_PROFILE_PATH: Path = DEXHAND_CONF_ROOT / "accuracy_microbenchmarks.json"
-OKR_SUITE_CONFIG_PATH: Path = DEXHAND_CONF_ROOT / "okr_suite.json"
+EVAL_SUITE_CONFIG_PATH: Path = DEXHAND_CONF_ROOT / "eval_suite.json"
 
 _CUSTOM_FLOATING_TASKS: dict[str, dict[str, Any]] = {}
 
@@ -78,21 +78,22 @@ def load_accuracy_profiles() -> dict[str, dict[str, Any]]:
     return dict(raw["benchmarks"])
 
 
-def load_okr_suite_config(path: Path | None = None) -> dict[str, Any]:
-    cfg_path = Path(path) if path is not None else OKR_SUITE_CONFIG_PATH
+def load_eval_suite_config(path: Path | None = None) -> dict[str, Any]:
+    """Load the multi-engine evaluation suite configuration."""
+    cfg_path = Path(path) if path is not None else EVAL_SUITE_CONFIG_PATH
     return json.loads(cfg_path.read_text(encoding="utf-8"))
 
 
 __all__ = [
     "ACCURACY_PROFILE_PATH",
+    "EVAL_SUITE_CONFIG_PATH",
     "FLOATING_REGISTRY_PATH",
-    "OKR_SUITE_CONFIG_PATH",
     "SUPPORTED_HANDS",
     "SUPPORTED_MODES",
     "get_floating_task_spec",
     "load_accuracy_profiles",
+    "load_eval_suite_config",
     "load_floating_registry",
-    "load_okr_suite_config",
     "profile_path_for_hand",
     "register_floating_task",
     "resolve_contract_path",

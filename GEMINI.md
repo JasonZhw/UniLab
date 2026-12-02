@@ -6,7 +6,7 @@ These rules govern development of the embedded dexterous manipulation benchmark 
 
 1. **Pure-Torch Runtime Task Layer (`src/unilab/tasks/dexhand/`)**:
    - Modules inside `src/unilab/tasks/dexhand/` MUST NOT import `numpy`, `scripts`, or `unisim.utils.math` directly (consume quaternion/rotation operators via `unilab.utils.math` per ADR-0022), and MUST NOT call `.numpy()`, `.cpu().numpy()`, or `torch.from_numpy(`.
-   - Cold-path MJCF composition, MuJoCo/Pinocchio IK solvers, playback drivers, and subprocess OKR runners belong in `scripts/dexhand/`.
+   - Cold-path MJCF composition, MuJoCo/Pinocchio IK solvers, playback drivers, and subprocess multi-engine evaluation runners belong in `scripts/dexhand/`.
 2. **Arm-Free 6-DOF Floating Dexterous Hands**:
    - All tasks use standalone 6-DOF virtual serial wrists (`3 slide + 3 hinge`, `gravcomp=1`, `nu == nq`) + canonical wrist frame (`+X` fingers forward, `+Z` palm normal up, `-Y`/`+Y` right/left thumb) across `wuji` (20-DOF), `allegro` (16-DOF), and `sharpa` (22-DOF).
    - Pure in-hand tasks (`H01–H03`) lock wrist DOFs (`freeze_wrist=True`).

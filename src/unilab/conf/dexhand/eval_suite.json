@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "title": "UniSim Multi-Engine Dexterous Manipulation & Physics OKR Evaluation Suite",
+  "title": "UniSim Multi-Engine Dexterous Manipulation & Physics Evaluation Suite",
   "reference_backend": "mujoco",
   "default_robot": "sharpa",
   "default_kinematics": "mujoco_dls",
@@ -19,7 +19,7 @@
       "video_sample_tasks": ["H02", "G01"]
     },
     "full": {
-      "description": "Complete OKR release benchmark covering all 5 analytical accuracy tests, multi-category stability sweeps, wide parallel throughput scaling, and all 21 dexterous manipulation tasks.",
+      "description": "Complete multi-engine release benchmark covering all 5 analytical accuracy tests, multi-category stability sweeps, wide parallel throughput scaling, and all 21 dexterous manipulation tasks.",
       "accuracy_cases": ["all"],
       "stability_tasks": ["H01", "G01", "I01", "M03"],
       "stability_dts": [0.001, 0.002, 0.004, 0.005, 0.010, 0.020],

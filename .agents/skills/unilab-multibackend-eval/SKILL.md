@@ -58,12 +58,12 @@ Before binding a task to a new backend, check its runtime constraints:
    - Keep rendering disabled (`include_render_time: false`) during throughput runs; test interactive rendering separately via `play_task.py`.
    - Label trajectory deltas across engines as `simulation_consistency_not_physical_accuracy`.
 
-## 4. OKR Four-Pillar Evaluation Matrix & Root-Cause Reports
+## 4. Multi-Engine Four-Pillar Evaluation Matrix & Root-Cause Reports
 
-Use the subprocess-isolated OKR evaluation suite to evaluate all 9 UniSim backends across accuracy, stability, throughput, and dexterous manipulation:
+Use the subprocess-isolated evaluation suite to evaluate all 10 UniSim backends across accuracy, stability, throughput, and dexterous manipulation:
 
-- **Matrix Runner**: `scripts/dexhand/okr_suite.py` (config: `src/unilab/conf/dexhand/okr_suite.json`; supports `--sims all`, `--preset quick|full`, `--python-map sim=/path/to/python`, `--record-videos`).
+- **Matrix Runner**: `scripts/dexhand/eval_suite.py` (config: `src/unilab/conf/dexhand/eval_suite.json`; supports `--sims all`, `--preset quick|full`, `--python-map sim=/path/to/python`, `--record-videos`).
 - **Pillar 1 (Analytical Accuracy)**: `scripts/dexhand/accuracy_suite.py` (`P_ACC_01`–`P_ACC_05` vs closed-form analytical truth).
 - **Pillar 2 (Stability & Reset Stress)**: `scripts/dexhand/stability_suite.py` (sweeps `sim_dt` at fixed `ctrl_dt=0.02s` + subset `env.reset(env_ids)` cross-env leakage check).
 - **Pillar 3 (Throughput Scaling)**: `scripts/dexhand/throughput_suite.py` (`T0_free_space`, `T1_in_hand_H01`, `T2_bimanual_I01` across `num_envs`).
-- **Report Builder**: `scripts/dexhand/okr_report.py` (`report.html` + `report.md` + prioritized root-cause triage cards). See `docs/dexhand/README.md`.
+- **Report Builder**: `scripts/dexhand/eval_report.py` (`report.html` + `report.md` + prioritized root-cause triage cards). See `docs/dexhand/README.md`.

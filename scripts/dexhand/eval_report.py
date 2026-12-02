@@ -1,8 +1,8 @@
 """Automated Markdown & self-contained HTML comparison & root-cause report builder.
 
-Consumes ``suite_results.json`` produced by ``okr_suite.py`` and generates:
+Consumes ``suite_results.json`` produced by ``eval_suite.py`` and generates:
 - ``report.md``: Git / PR / CI friendly Markdown comparison & diagnostic report
-- ``report.html``: Zero-CDN offline interactive HTML dashboard with 9-engine
+- ``report.html``: Zero-CDN offline interactive HTML dashboard with 10-engine
   traffic-light readiness matrix, 4-pillar scorecards, inline SVG throughput &
   ``sim_dt`` degradation charts, embedded native MP4 previews, and prioritized
   Root-Cause Issue Triage Cards.
@@ -46,7 +46,7 @@ def render_markdown_report(manifest: dict[str, Any]) -> str:
     cards = manifest.get("triage_cards", [])
 
     lines: list[str] = [
-        f"# {manifest.get('title', 'UniSim Multi-Engine OKR Evaluation Report')}",
+        f"# {manifest.get('title', 'UniSim Multi-Engine Evaluation Report')}",
         "",
         f"- **Generated (UTC)**: `{manifest.get('generated_at_utc')}` | **Wall Time**: `{manifest.get('wall_time_s')} s`",
         f"- **Preset**: `{manifest.get('preset')}` | **Floating Hand**: `{manifest.get('robot_kind')}` | **IK Solver**: `{manifest.get('kinematics_backend')}`",
@@ -440,7 +440,7 @@ def render_html_report(manifest: dict[str, Any]) -> str:
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>{_esc(manifest.get("title", "UniSim OKR Benchmark Report"))}</title>
+<title>{_esc(manifest.get("title", "UniSim Multi-Engine Benchmark Report"))}</title>
 <style>
   :root {{
     --bg: #0f172a; --panel: #1e293b; --border: #334155; --text: #f1f5f9; --muted: #94a3b8;
@@ -549,7 +549,7 @@ def render_html_report(manifest: dict[str, Any]) -> str:
 """
 
 
-def generate_okr_reports(manifest: dict[str, Any], output_dir: Path) -> dict[str, str]:
+def generate_eval_reports(manifest: dict[str, Any], output_dir: Path) -> dict[str, str]:
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     md_path = output_dir / "report.md"
@@ -567,7 +567,7 @@ def main() -> int:
 
     manifest = json.loads(args.suite_json.read_text(encoding="utf-8"))
     out_dir = args.output or args.suite_json.parent
-    paths = generate_okr_reports(manifest, out_dir)
+    paths = generate_eval_reports(manifest, out_dir)
     print(json.dumps(paths, indent=2, ensure_ascii=False))
     return 0
 

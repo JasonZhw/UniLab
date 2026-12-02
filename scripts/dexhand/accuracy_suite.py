@@ -30,13 +30,17 @@ import torch
 from scripts.dexhand.physics_backend import (
     SUPPORTED_PHYSICS_BACKENDS,
     create_benchmark_env,
+    resolve_entity_body_names,
     synchronize_backend,
 )
 
 from unilab.tasks.dexhand import DEXHAND_CONF_ROOT, load_accuracy_profiles
 
 
-
+def _obj_view(env: Any, body_name: str) -> Any:
+    return env.scene.read_plan.body_tensor_view(
+        env.scene["objects"], resolve_entity_body_names(env, "objects", (body_name,))
+    )
 
 
 def _reset_zero_counters(env: Any) -> None:
@@ -153,7 +157,7 @@ def _run_ramp_subcase(
         _reset_zero_counters(env)
         zero_act = torch.zeros((2, 1), device=env.device)
         p0 = (
-            env.scene.read_plan.body_tensor_view(env.scene["objects"], ("slider",))
+            _obj_view(env, "slider")
             .pos_w[0, 0]
             .detach()
             .cpu()
@@ -167,7 +171,7 @@ def _run_ramp_subcase(
         normal_err = [0.0]
         for k in range(1, steps + 1):
             env.step(zero_act)
-            bv = env.scene.read_plan.body_tensor_view(env.scene["objects"], ("slider",))
+            bv = _obj_view(env, "slider")
             pos = bv.pos_w[0, 0].detach().cpu().numpy().astype(np.float64)
             delta = pos - p0
             times.append(k * ctrl_dt)
@@ -326,7 +330,7 @@ def _run_pinch_subcase(
         _reset_zero_counters(env)
         act = torch.full((2, 2), float(squeeze_cmd_m), device=env.device, dtype=torch.float32)
         z0 = float(
-            env.scene.read_plan.body_tensor_view(env.scene["objects"], ("workpiece",))
+            _obj_view(env, "workpiece")
             .pos_w[0, 0, 2]
             .item()
         )
@@ -338,7 +342,7 @@ def _run_pinch_subcase(
         for k in range(1, steps + 1):
             env.step(act)
             jv = env.scene.read_plan.joint_tensor_view(env.scene["robot"])
-            bv = env.scene.read_plan.body_tensor_view(env.scene["objects"], ("workpiece",))
+            bv = _obj_view(env, "workpiece")
             q = jv.joint_pos[0].detach().cpu().numpy().astype(np.float64)
             z = float(bv.pos_w[0, 0, 2].item())
             vz = float(bv.lin_vel_w[0, 0, 2].item())
@@ -502,14 +506,14 @@ def run_p_acc_03(spec: dict[str, Any], out_dir: Path, *, sim_backend: str) -> di
             times = [0.0]
             zs = [
                 float(
-                    env.scene.read_plan.body_tensor_view(env.scene["objects"], ("orb",))
+                    _obj_view(env, "orb")
                     .pos_w[0, 0, 2]
                     .item()
                 )
             ]
             for k in range(1, steps + 1):
                 env.step(zero_act)
-                bv = env.scene.read_plan.body_tensor_view(env.scene["objects"], ("orb",))
+                bv = _obj_view(env, "orb")
                 times.append(k * ctrl_dt)
                 zs.append(float(bv.pos_w[0, 0, 2].item()))
             synchronize_backend(env)
@@ -775,10 +779,10 @@ def _run_peg_case(
         min_bot_z = peg_z0 - peg_half_l
         for _ in range(steps):
             env.step(zero_act)
-            bv = env.scene.read_plan.body_tensor_view(env.scene["objects"], ("peg",))
+            bv = _obj_view(env, "peg")
             z_center = float(bv.pos_w[0, 0, 2].item())
             min_bot_z = min(min_bot_z, z_center - peg_half_l)
-        bv_final = env.scene.read_plan.body_tensor_view(env.scene["objects"], ("peg",))
+        bv_final = _obj_view(env, "peg")
         z_final_bot = float(bv_final.pos_w[0, 0, 2].item()) - peg_half_l
         synchronize_backend(env)
         return {

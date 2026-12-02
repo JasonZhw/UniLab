@@ -200,15 +200,25 @@ def run_record_playback(
 
     env = session.env
     assert_physics_state_playback_supported(env, entrypoint="dexhand record")
+
+    def _snap_np(val: Any) -> np.ndarray:
+        if isinstance(val, torch.Tensor):
+            return val.detach().cpu().numpy().copy()
+        return np.asarray(val).copy()
+
     state_list: list[np.ndarray] = []
     with torch.inference_mode():
         session.reset()
-        state_list.append(np.asarray(session.physics_state()).copy())
+        state_list.append(_snap_np(session.physics_state()))
         for _ in range(int(num_steps)):
             session.advance(always_step)
-            state_list.append(np.asarray(session.physics_state()).copy())
+            state_list.append(_snap_np(session.physics_state()))
 
-    model_file = str(env.cfg.scene.model_file)
+    model_file = str(
+        env.cfg.scene.model_file
+        or getattr(env.cfg.scene, "visual_model_file", None)
+        or env.get_playback_model(0)
+    )
     model_files = [model_file for _ in range(int(env.num_envs))]
     frames = render_many.render_states_get_frames(
         state_list,

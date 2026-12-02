@@ -34,7 +34,8 @@ from scripts.dexhand.floating_benchmark import (
 from scripts.dexhand.floating_hand import build_floating_hand
 from scripts.dexhand.floating_signals import TaskSignalEvaluator
 from scripts.dexhand.kinematics import create_kinematics_backend
-from scripts.dexhand.okr_suite import parse_python_map, run_isolated_job, run_okr_suite
+from scripts.dexhand.eval_suite import parse_python_map, run_eval_suite, run_isolated_job
+from scripts.dexhand.eval_task import DEFAULT_TASK_EVAL_CONFIG, run_task_eval_from_config
 from scripts.dexhand.physics_backend import SUPPORTED_PHYSICS_BACKENDS, inspect_all_physics_backends
 from scripts.dexhand.stability_suite import run_stability_suite
 from scripts.dexhand.throughput_suite import run_throughput_suite
@@ -122,7 +123,7 @@ class TestDexhandNativeIntegration(unittest.TestCase):
         finally:
             unregister_floating_task("X99_CUSTOM")
 
-    def test_four_pillars_and_okr_report_end_to_end(self) -> None:
+    def test_four_pillars_and_eval_report_end_to_end(self) -> None:
         py_map = parse_python_map(f"mujoco={sys.executable}")
         self.assertEqual(py_map["mujoco"], sys.executable)
 
@@ -175,9 +176,9 @@ class TestDexhandNativeIntegration(unittest.TestCase):
             )
             self.assertEqual(crash["status"], "crashed_signal")
 
-            manifest = run_okr_suite(
-                tpath / "okr",
-                sims=["all"],
+            manifest = run_eval_suite(
+                tpath / "eval_out",
+                sims=["mujoco"],
                 preset="quick",
                 pillars=["dex_tasks"],
                 dex_tasks_override=["G01"],
@@ -185,8 +186,25 @@ class TestDexhandNativeIntegration(unittest.TestCase):
             )
             self.assertIn("mujoco", manifest["evaluated_backends"])
             self.assertEqual(len(manifest["backend_matrix"]), 10)
-            self.assertTrue((tpath / "okr" / "report.html").is_file())
-            self.assertTrue((tpath / "okr" / "report.md").is_file())
+            self.assertTrue((tpath / "eval_out" / "report.html").is_file())
+            self.assertTrue((tpath / "eval_out" / "report.md").is_file())
+
+            task_cmp = run_task_eval_from_config(
+                {
+                    "task": "G01",
+                    "robot": "sharpa",
+                    "kinematics": "mujoco_dls",
+                    "sim": "mujoco",
+                    "backends": ["mujoco"],
+                    "render_mode": "none",
+                    "num_envs": 2,
+                    "warmup_steps": 0,
+                    "steps": 4,
+                    "output_dir": str(tpath / "task_eval"),
+                },
+                config_path=DEFAULT_TASK_EVAL_CONFIG,
+            )
+            self.assertTrue(Path(task_cmp["report_markdown"]).is_file())
 
 
 if __name__ == "__main__":

@@ -7,16 +7,24 @@ Supports all 10 physics engines integrated in UniLab 1.6+ / UniSim 2.9+
 
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, replace
+import hashlib
 from importlib.util import find_spec
+import os
 from pathlib import Path
 import sys
+import tempfile
 from typing import Any
+import xml.etree.ElementTree as ET
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 for _p in (REPO_ROOT, REPO_ROOT / "src"):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
+
+if "WARP_CACHE_PATH" not in os.environ:
+    os.environ["WARP_CACHE_PATH"] = str(REPO_ROOT / ".warp-cache")
 
 import numpy as np
 import torch
@@ -25,7 +33,11 @@ from unisim.capabilities import get_adapter_capabilities
 from unisim.dr.types import FixedVariantPlan, ModelSourceDescriptor
 from unisim.support import get_tensor_platform_profiles
 
-from unilab.base.process_device import unisim_adapter_name
+from unilab.base.process_device import (
+    apply_backend_env_device_override,
+    configure_backend_process_device,
+    unisim_adapter_name,
+)
 from unilab.envs import make_manager_based_rl_env
 
 SUPPORTED_PHYSICS_BACKENDS: tuple[str, ...] = (
@@ -229,6 +241,319 @@ def inspect_all_physics_backends() -> dict[str, dict[str, Any]]:
     return out
 
 
+def resolve_entity_body_names(
+    env: Any, entity_name: str, body_names: tuple[str, ...] | list[str]
+) -> tuple[str, ...]:
+    """Qualify body names with ``<entity_name>/`` when ``env`` runs in composed ``entity_assets`` mode."""
+    has_composed = bool(getattr(getattr(env, "cfg", None), "scene", None) and env.cfg.scene.entity_assets)
+    if not has_composed:
+        return tuple(body_names)
+    return tuple(b if "/" in b else f"{entity_name}/{b}" for b in body_names)
+
+
+def _absolutize_mjcf_assets(root: ET.Element, base_dir: Path) -> None:
+    compiler = root.find("compiler")
+    meshdir = Path(compiler.get("meshdir", "")) if compiler is not None and compiler.get("meshdir") else Path()
+    texdir = Path(compiler.get("texturedir", "")) if compiler is not None and compiler.get("texturedir") else Path()
+    if compiler is not None:
+        compiler.attrib.pop("meshdir", None)
+        compiler.attrib.pop("texturedir", None)
+    asset = root.find("asset")
+    if asset is None:
+        return
+    for el in asset:
+        f = el.get("file")
+        if not f or Path(f).is_absolute():
+            continue
+        sub = texdir if el.tag == "texture" else meshdir
+        el.set("file", str((base_dir / sub / f).resolve()))
+
+
+def _mtxwarp_needs_freefirst_reorder(model_file: str) -> bool:
+    """Return True if a 1-DoF articulated body appears before a ``<freejoint/>`` body in ``<worldbody>``."""
+    wb = ET.parse(model_file).getroot().find("worldbody")
+    if wb is None:
+        return False
+    seen_nonfree_joint_body = False
+    for child in wb:
+        if child.tag != "body":
+            continue
+        is_free = child.find("freejoint") is not None or any(
+            j.get("type") == "free" for j in child.findall("joint")
+        )
+        if is_free and seen_nonfree_joint_body:
+            return True
+        if not is_free and next(child.iter("joint"), None) is not None:
+            seen_nonfree_joint_body = True
+    return False
+
+
+def _rewrite_mtxwarp_freefirst_xml(model_file: str) -> str:
+    src_path = Path(model_file).resolve()
+    raw = src_path.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()[:16]
+    cache_dir = Path(tempfile.gettempdir()) / "dexhand_adapter_cache" / "mtxwarp"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    out_path = cache_dir / f"{src_path.stem}_{digest}_freefirst.xml"
+    tree = ET.parse(src_path)
+    root = tree.getroot()
+    _absolutize_mjcf_assets(root, src_path.parent)
+    wb = root.find("worldbody")
+    if wb is None:
+        raise ValueError(f"MJCF has no <worldbody>: {src_path}")
+    children = list(wb)
+    free_bodies = [
+        c
+        for c in children
+        if c.tag == "body"
+        and (c.find("freejoint") is not None or any(j.get("type") == "free" for j in c.findall("joint")))
+    ]
+    other_children = [c for c in children if c not in free_bodies]
+    wb[:] = free_bodies + other_children
+    tree.write(out_path, encoding="unicode")
+    return str(out_path)
+
+
+def _compose_newton_portable_cfg(instantiated_cfg: Any) -> Any:
+    """Decompose a monolithic MJCF ``SceneCfg`` into portable ``SceneEntitySpec`` assets for Newton."""
+    import mujoco
+    from unisim.entities import EntityInitialState, SceneEntitySpec
+
+    from unilab.base.entity import EntityCfg
+    from unilab.base.scene import SceneCfg
+    from unilab.managers import EventTermCfg
+    from unilab.tasks.dexhand.mdp_terms import reset_mapped_entities_to_default
+
+    src_path = Path(str(instantiated_cfg.scene.model_file)).resolve()
+    raw = src_path.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()[:16]
+    cache_dir = Path(tempfile.gettempdir()) / "dexhand_adapter_cache" / f"newton_{src_path.stem}_{digest}"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+
+    mj_ref = mujoco.MjModel.from_xml_path(str(src_path))
+
+    def _root_init_state(body_name: str) -> EntityInitialState:
+        bid = mujoco.mj_name2id(mj_ref, mujoco.mjtObj.mjOBJ_BODY, body_name)
+        if bid < 0:
+            return EntityInitialState()
+        pos = tuple(float(x) for x in mj_ref.body_pos[bid])
+        quat = tuple(float(x) for x in mj_ref.body_quat[bid])
+        return EntityInitialState(position=pos, quaternion=quat)
+
+    base_tree = ET.parse(src_path)
+    _absolutize_mjcf_assets(base_tree.getroot(), src_path.parent)
+    wb = base_tree.getroot().find("worldbody")
+    if wb is None:
+        raise ValueError(f"MJCF has no <worldbody>: {src_path}")
+
+    def _subtree_names(el: ET.Element, tag: str) -> set[str]:
+        out: set[str] = set()
+        if el.tag == tag and el.get("name"):
+            out.add(str(el.get("name")))
+        for sub in el.iter(tag):
+            if sub.get("name"):
+                out.add(str(sub.get("name")))
+        return out
+
+    def _has_freejoint(el: ET.Element) -> bool:
+        return el.find("freejoint") is not None or any(
+            j.get("type") == "free" for j in el.findall("joint")
+        )
+
+    rob_cfg = instantiated_cfg.scene.entities.get("robot")
+    obj_cfg = instantiated_cfg.scene.entities.get("objects")
+    rob_targets = set(rob_cfg.body_names or ()) | (
+        {rob_cfg.root_body_name} if rob_cfg and rob_cfg.root_body_name else set()
+    )
+    rob_joints = set(rob_cfg.joint_names or ()) if rob_cfg else set()
+    obj_targets = set(obj_cfg.body_names or ()) | (
+        {obj_cfg.root_body_name} if obj_cfg and obj_cfg.root_body_name else set()
+    )
+
+    top_bodies = [c for c in list(wb) if c.tag == "body"]
+    world_non_bodies = [c for c in list(wb) if c.tag != "body"]
+
+    rob_top: list[ET.Element] = []
+    obj_top: list[ET.Element] = []
+    static_top: list[ET.Element] = []
+    for b in top_bodies:
+        b_names = _subtree_names(b, "body")
+        j_names = _subtree_names(b, "joint")
+        if b_names & rob_targets or j_names & rob_joints:
+            rob_top.append(b)
+        elif b_names & obj_targets:
+            obj_top.append(b)
+        else:
+            static_top.append(b)
+
+    def _write_part(
+        part_name: str,
+        chosen_bodies: list[ET.Element],
+        *,
+        wrap_root_name: str | None = None,
+        extra_world_els: list[ET.Element] | None = None,
+        keep_actuators_for_joints: set[str] | None = None,
+    ) -> tuple[str, str]:
+        t = copy.deepcopy(base_tree)
+        r = t.getroot()
+        w = r.find("worldbody")
+        assert w is not None
+        w[:] = []
+        if wrap_root_name is not None:
+            mount = ET.SubElement(w, "body", {"name": wrap_root_name, "pos": "0 0 0"})
+            for el in extra_world_els or []:
+                mount.append(copy.deepcopy(el))
+            for b in chosen_bodies:
+                mount.append(copy.deepcopy(b))
+            eff_root = wrap_root_name
+        else:
+            assert len(chosen_bodies) == 1
+            w.append(copy.deepcopy(chosen_bodies[0]))
+            eff_root = str(chosen_bodies[0].get("name"))
+        for b_el in w.iter("body"):
+            if b_el.find("inertial") is None and b_el.find("geom") is None:
+                ET.SubElement(
+                    b_el,
+                    "inertial",
+                    {"pos": "0 0 0", "mass": "1e-5", "diaginertia": "1e-8 1e-8 1e-8"},
+                )
+        for sec in ("contact", "tendon", "equality", "keyframe", "sensor"):
+            sec_el = r.find(sec)
+            if sec_el is not None:
+                r.remove(sec_el)
+        act_el = r.find("actuator")
+        if act_el is not None:
+            if not keep_actuators_for_joints:
+                r.remove(act_el)
+            else:
+                for a in list(act_el):
+                    if a.get("joint") not in keep_actuators_for_joints:
+                        act_el.remove(a)
+                if len(list(act_el)) == 0:
+                    r.remove(act_el)
+        out_f = cache_dir / f"{part_name}.xml"
+        t.write(out_f, encoding="unicode")
+        return str(out_f), eff_root
+
+    free_specs: list[SceneEntitySpec] = []
+    fixed_specs: list[SceneEntitySpec] = []
+    new_entities: dict[str, EntityCfg] = {}
+
+    if obj_cfg is not None and obj_top:
+        free_obj_count = sum(1 for b in obj_top if _has_freejoint(b))
+        if len(obj_top) > 1 and free_obj_count > 0:
+            raise NotImplementedError(
+                f"Newton portable composition cannot merge {len(obj_top)} multi-freejoint object roots "
+                f"({[b.get('name') for b in obj_top]}) under a single 'objects' EntityCfg"
+            )
+        obj_all_joints: set[str] = set()
+        for b in obj_top:
+            obj_all_joints |= _subtree_names(b, "joint")
+        obj_is_free = len(obj_top) == 1 and _has_freejoint(obj_top[0])
+        wrap_obj = None if obj_is_free else "objects_mount"
+        obj_xml, obj_eff_root = _write_part(
+            "objects",
+            obj_top,
+            wrap_root_name=wrap_obj,
+            keep_actuators_for_joints=obj_all_joints,
+        )
+        obj_init = _root_init_state(obj_eff_root) if obj_is_free else EntityInitialState()
+        spec_obj = (
+            SceneEntitySpec("objects", ModelSourceDescriptor(model_file=obj_xml), initial_state=obj_init)
+            if obj_is_free
+            else SceneEntitySpec(
+                "objects",
+                ModelSourceDescriptor(model_file=obj_xml),
+                root_mode="fixed",
+                initial_state=obj_init,
+            )
+        )
+        (free_specs if obj_is_free else fixed_specs).append(spec_obj)
+        new_entities["objects"] = EntityCfg(
+            physical_entity="objects",
+            root_body_name=f"objects/{obj_eff_root}",
+            joint_names=[f"objects/{j}" for j in (obj_cfg.joint_names or [])] if obj_cfg.joint_names else None,
+            actuator_names=[f"objects/{a}" for a in (obj_cfg.actuator_names or [])],
+            body_names=[f"objects/{b}" for b in (obj_cfg.body_names or [])] if obj_cfg.body_names else None,
+        )
+
+    if rob_cfg is not None and rob_top:
+        rob_all_joints: set[str] = set()
+        for b in rob_top:
+            rob_all_joints |= _subtree_names(b, "joint")
+        rob_is_free = len(rob_top) == 1 and _has_freejoint(rob_top[0])
+        wrap_rob = None if rob_is_free else "robot_mount"
+        rob_xml, rob_eff_root = _write_part(
+            "robot",
+            rob_top,
+            wrap_root_name=wrap_rob,
+            keep_actuators_for_joints=rob_all_joints,
+        )
+        rob_init = _root_init_state(rob_eff_root) if rob_is_free else EntityInitialState()
+        spec_rob = (
+            SceneEntitySpec("robot", ModelSourceDescriptor(model_file=rob_xml), initial_state=rob_init)
+            if rob_is_free
+            else SceneEntitySpec(
+                "robot",
+                ModelSourceDescriptor(model_file=rob_xml),
+                root_mode="fixed",
+                initial_state=rob_init,
+            )
+        )
+        (free_specs if rob_is_free else fixed_specs).append(spec_rob)
+        new_entities["robot"] = EntityCfg(
+            physical_entity="robot",
+            root_body_name=f"robot/{rob_eff_root}",
+            joint_names=[f"robot/{j}" for j in (rob_cfg.joint_names or [])] if rob_cfg.joint_names else None,
+            actuator_names=[f"robot/{a}" for a in (rob_cfg.actuator_names or [])]
+            if rob_cfg.actuator_names is not None
+            else None,
+            body_names=[f"robot/{b}" for b in (rob_cfg.body_names or [])] if rob_cfg.body_names else None,
+        )
+
+    world_geoms = [c for c in world_non_bodies if c.tag in ("geom", "site", "light")]
+    if static_top or world_geoms:
+        flr_xml, _ = _write_part(
+            "floor",
+            static_top,
+            wrap_root_name="world_static_root",
+            extra_world_els=world_geoms,
+        )
+        fixed_specs.append(
+            SceneEntitySpec("floor", ModelSourceDescriptor(model_file=flr_xml), root_mode="fixed")
+        )
+
+    ordered_specs = tuple(free_specs + fixed_specs)
+    if not ordered_specs:
+        raise ValueError(f"Could not extract any SceneEntitySpec from {src_path}")
+
+    instantiated_cfg.scene = SceneCfg(
+        entity_assets=ordered_specs,
+        entities=new_entities,
+        primary_entity=ordered_specs[0].name,
+    )
+    instantiated_cfg.events = {
+        "restore_scene": EventTermCfg(func=reset_mapped_entities_to_default, mode="reset")
+    }
+    for grp in instantiated_cfg.observations.values():
+        terms = getattr(grp, "terms", None) or {}
+        for t_cfg in terms.values():
+            params = getattr(t_cfg, "params", None)
+            if isinstance(params, dict) and "entity_name" in params and "body_names" in params:
+                ent = params["entity_name"]
+                params["body_names"] = [
+                    b if "/" in b else f"{ent}/{b}" for b in params["body_names"]
+                ]
+    for m_cfg in instantiated_cfg.metrics.values():
+        params = getattr(m_cfg, "params", None)
+        if isinstance(params, dict) and "entity_name" in params and "body_names" in params:
+            ent = params["entity_name"]
+            params["body_names"] = [
+                b if "/" in b else f"{ent}/{b}" for b in params["body_names"]
+            ]
+    return instantiated_cfg
+
+
 def create_benchmark_env(
     env_cfg: Any,
     *,
@@ -243,14 +568,63 @@ def create_benchmark_env(
             f"Setup hint: {status.install_hint}"
         )
 
-    instantiated_cfg = instantiate(env_cfg, _convert_="all")
+    def _prepare_cfg() -> Any:
+        icfg = instantiate(env_cfg, _convert_="all")
+        if status.torch_devices == ("cuda",):
+            cuda_dev = (
+                f"cuda:{int(torch.cuda.current_device())}" if torch.cuda.is_available() else "cuda:0"
+            )
+            if status.backend != "genesis" or not torch.cuda.is_initialized():
+                configure_backend_process_device(status.backend, cuda_dev)
+            dev_overrides = apply_backend_env_device_override(
+                {}, status.backend, learner_device=cuda_dev
+            )
+            for field_name, field_val in dev_overrides.items():
+                if hasattr(icfg, field_name) and getattr(icfg, field_name) is None:
+                    setattr(icfg, field_name, field_val)
+        return icfg
+
+    instantiated_cfg = _prepare_cfg()
     adapter_notes: list[str] = []
+    if (
+        status.backend == "mtxwarp"
+        and instantiated_cfg.scene is not None
+        and instantiated_cfg.scene.model_file
+        and _mtxwarp_needs_freefirst_reorder(str(instantiated_cfg.scene.model_file))
+    ):
+        reordered_xml = _rewrite_mtxwarp_freefirst_xml(str(instantiated_cfg.scene.model_file))
+        instantiated_cfg.scene = replace(instantiated_cfg.scene, model_file=reordered_xml)
+        adapter_notes.append(
+            "mtxwarp_freejoint_first_worldbody_reorder: bypassed unisim/backend/motrix_gpu/backend.py:885 "
+            "get_joint_dof_pos_indices negative offset bug when fixed-base robot precedes <freejoint/> object"
+        )
     try:
         env = make_manager_based_rl_env(
             instantiated_cfg,
             num_envs=int(num_envs),
             backend_type=status.backend,
         )
+    except ValueError as exc:
+        if (
+            status.backend == "mtxwarp"
+            and "joint position index resolver returned negative IDs" in str(exc)
+            and instantiated_cfg.scene is not None
+            and instantiated_cfg.scene.model_file
+        ):
+            reordered_xml = _rewrite_mtxwarp_freefirst_xml(str(instantiated_cfg.scene.model_file))
+            instantiated_cfg = _prepare_cfg()
+            instantiated_cfg.scene = replace(instantiated_cfg.scene, model_file=reordered_xml)
+            env = make_manager_based_rl_env(
+                instantiated_cfg,
+                num_envs=int(num_envs),
+                backend_type=status.backend,
+            )
+            adapter_notes.append(
+                "mtxwarp_freejoint_first_worldbody_reorder: bypassed unisim/backend/motrix_gpu/backend.py:885 "
+                "get_joint_dof_pos_indices negative offset bug when fixed-base robot precedes <freejoint/> object"
+            )
+        else:
+            raise
     except NotImplementedError as exc:
         if (
             status.backend == "motrix"
@@ -260,7 +634,7 @@ def create_benchmark_env(
             and instantiated_cfg.scene.fixed_variant_plan is None
             and instantiated_cfg.scene.model_file
         ):
-            instantiated_cfg = instantiate(env_cfg, _convert_="all")
+            instantiated_cfg = _prepare_cfg()
             instantiated_cfg.scene = replace(
                 instantiated_cfg.scene,
                 fixed_variant_plan=FixedVariantPlan(
@@ -277,6 +651,27 @@ def create_benchmark_env(
             )
             adapter_notes.append(
                 "motrix_whole_model_fixed_variant_plan: bypassed monolithic fixed-base packed_reset gate"
+            )
+        elif (
+            status.backend == "newton"
+            and (
+                "requires a free root joint" in str(exc)
+                or "requires exactly one articulation" in str(exc)
+            )
+            and instantiated_cfg.scene is not None
+            and not instantiated_cfg.scene.entity_assets
+            and instantiated_cfg.scene.model_file
+        ):
+            instantiated_cfg = _compose_newton_portable_cfg(_prepare_cfg())
+            env = make_manager_based_rl_env(
+                instantiated_cfg,
+                num_envs=int(num_envs),
+                backend_type=status.backend,
+            )
+            adapter_notes.append(
+                "newton_portable_entity_assets_composition: monolithic NewtonBackend "
+                "(unisim/backend/newton/backend.py:316,579) requires 1 free-root articulation; "
+                "auto-decomposed into SceneEntitySpec portable layout"
             )
         else:
             raise
@@ -328,5 +723,6 @@ __all__ = [
     "create_benchmark_env",
     "inspect_all_physics_backends",
     "inspect_physics_backend",
+    "resolve_entity_body_names",
     "synchronize_backend",
 ]

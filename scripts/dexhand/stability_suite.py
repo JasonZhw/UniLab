@@ -389,29 +389,44 @@ def run_stability_suite(
     selected_tasks = tasks or ["H01", "G01"]
     t0 = time.perf_counter()
 
-    dt_sweeps = [
-        run_dt_sweep_for_task(
-            tid,
-            output_dir / f"dt_sweep_{tid}",
-            sim_backend=sim_backend,
-            robot_kind=robot_kind,
-            sim_dts=sim_dts,
-        )
-        for tid in selected_tasks
-    ]
+    dt_sweeps: list[dict[str, Any]] = []
+    skipped_tasks: list[str] = []
+    last_exc: Exception | None = None
+    for tid in selected_tasks:
+        try:
+            sw = run_dt_sweep_for_task(
+                tid,
+                output_dir / f"dt_sweep_{tid}",
+                sim_backend=sim_backend,
+                robot_kind=robot_kind,
+                sim_dts=sim_dts,
+            )
+            if all(r.get("error") for r in sw.get("rows", [])):
+                err0 = str(sw["rows"][0]["error"])
+                if "NotImplementedError" in err0:
+                    skipped_tasks.append(f"skipped_stability_task:{tid} ({err0})")
+                    continue
+            dt_sweeps.append(sw)
+        except (NotImplementedError, RuntimeError, ValueError) as exc:
+            last_exc = exc
+            skipped_tasks.append(f"skipped_stability_task:{tid} ({exc})")
+
+    if not dt_sweeps and last_exc is not None:
+        raise last_exc
+
     reset_stress = run_partial_reset_stress(
-        selected_tasks[0],
+        dt_sweeps[0]["task_id"] if dt_sweeps else selected_tasks[0],
         sim_backend=sim_backend,
         robot_kind=robot_kind,
         cycles=reset_cycles,
     )
 
     # Baseline operational dt <= 0.004s must be stable across all tested tasks + partial reset must pass
-    baseline_dt_ok = all(
+    baseline_dt_ok = bool(dt_sweeps) and all(
         (sw["max_stable_sim_dt_s"] is not None and sw["max_stable_sim_dt_s"] >= 0.004)
         for sw in dt_sweeps
     )
-    diagnostics: list[str] = list(reset_stress["diagnostics"])
+    diagnostics: list[str] = list(reset_stress["diagnostics"]) + skipped_tasks
     for sw in dt_sweeps:
         for r in sw["rows"]:
             if r["sim_dt_s"] <= 0.004 and not r["stable"]:

@@ -1,8 +1,8 @@
-"""Subprocess-isolated 9-engine OKR evaluation matrix runner & root-cause triager.
+"""Subprocess-isolated 10-engine evaluation matrix runner & root-cause triager.
 
-Orchestrates all four evaluation pillars across UniSim's 9 physics backends
-(``mujoco``, ``motrix``, ``mjwarp``, ``newton``, ``superdex``, ``genesis``,
-``drake``, ``isaacsim``, ``isaacgym``):
+Orchestrates all four evaluation pillars across UniSim's 10 physics backends
+(``mujoco``, ``motrix``, ``mtxwarp``, ``mjwarp``, ``newton``, ``superdex``,
+``genesis``, ``drake``, ``isaacsim``, ``isaacgym``):
 1. Analytical physical accuracy micro-benchmarks (``accuracy_suite.py``)
 2. ``sim_dt`` numerical stability & partial-reset isolation (``stability_suite.py``)
 3. Multi-tier parallel throughput & memory scaling (``throughput_suite.py``)
@@ -40,7 +40,7 @@ from scripts.dexhand.physics_backend import (
     inspect_all_physics_backends,
 )
 
-from unilab.tasks.dexhand import compare_trajectory_files, load_okr_suite_config
+from unilab.tasks.dexhand import compare_trajectory_files, load_eval_suite_config
 
 CATEGORY_TO_ACCURACY_CASE: dict[str, list[str]] = {
     "grasp": ["P_ACC_02", "P_ACC_03"],
@@ -322,6 +322,33 @@ def build_triage_cards(
                         "In unisim.backend.motrix.backend.MotrixBackend, include passive 1-DoF joints in "
                         "whole-model public qpos/default_dof_pos layout so unactuated mechanisms match get_joint_dof_pos_indices."
                     )
+                elif "superdex MJCF requires one articulated body tree" in symptom_txt:
+                    hypo = (
+                        "Confirmed unisim-core==2.9.0 scope limitation in unisim/backend/superdex/materialization.py:229 "
+                        "(_audit_model): SuperDex MJCF materializer allows only 1 articulated body tree and rejects "
+                        "multi-entity manipulation scenes (robot hand + free/articulated object)."
+                    )
+                    action = (
+                        "Extend unisim.backend.superdex.materialization to support multi-entity SceneEntitySpec "
+                        "composition and independent <freejoint/> rigid objects."
+                    )
+                elif "PanicException" in symptom_txt and "Option::unwrap()" in symptom_txt:
+                    hypo = (
+                        "Confirmed native Rust panic in motrixsim-core==1.0.0 called from "
+                        "unisim/backend/motrix/backend.py:4087 (self._model.step_n) during cylinder-table sliding contact."
+                    )
+                    action = (
+                        "Run with RUST_BACKTRACE=1 on P02 to capture the exact motrixsim-core narrowphase unwrap site "
+                        "and replace Option::unwrap() with guarded contact handling."
+                    )
+                elif "multi-freejoint object roots" in symptom_txt:
+                    hypo = (
+                        "Task scene contains multiple independent <freejoint/> object bodies (e.g. I01 3 test tubes) "
+                        "under a single 'objects' EntityCfg, which portable single-root SceneEntitySpec cannot merge."
+                    )
+                    action = (
+                        "Declare per-object EntityCfg entries (tube0, tube1, tube2) in portable entity_assets mode for Newton."
+                    )
                 else:
                     hypo = (
                         "Isolated subprocess fault (native C++/CUDA crash, solver divergence exception, "
@@ -494,29 +521,55 @@ def build_triage_cards(
                     }
                 )
 
-        # Surface backend adapter notes (e.g. monolithic fixed-base packed_reset workaround)
+        # Surface backend adapter notes (e.g. mtxwarp / newton / motrix adapter workarounds)
         seen_notes: set[str] = set()
         for rec in dex.get("tasks", {}).values():
             for note in rec.get("physics_backend", {}).get("adapter_notes", []):
                 if note not in seen_notes:
                     seen_notes.add(note)
+                    if "mtxwarp_freejoint_first" in note:
+                        comp_id = "mtxwarp_joint_dof_pos_offset"
+                        title = "MotrixGpuBackend ('mtxwarp') negative joint_pos_ids bug bypassed via freejoint-first MJCF reorder"
+                        hypo = (
+                            "In unisim-core==2.9.0 (unisim/backend/motrix_gpu/backend.py:885), get_joint_dof_pos_indices() "
+                            "subtracts self._joint_qpos_offset assuming <freejoint/> precedes all 1-DoF joints in qpos, "
+                            "producing negative indices [-7, ...] when a fixed-base robot precedes a free-floating object."
+                        )
+                        act_msg = (
+                            "Port MotrixBackend._joint_dof_local_index from unisim/backend/motrix/backend.py "
+                            "into unisim/backend/motrix_gpu/backend.py:882-896."
+                        )
+                    elif "newton_portable_entity_assets" in note:
+                        comp_id = "newton_monolithic_fixed_base"
+                        title = "Monolithic NewtonBackend ('newton') free-root gate bypassed via portable SceneEntitySpec composition"
+                        hypo = (
+                            "In unisim-core==2.9.0 (unisim/backend/newton/backend.py:316,579), monolithic SceneCfg(model_file=...) "
+                            "requires 1 free-root articulation; create_benchmark_env auto-decomposed scenes into portable SceneEntitySpec."
+                        )
+                        act_msg = (
+                            "Support fixed-base multi-articulation MJCFs in monolithic NewtonBackend or author manipulation scenes via SceneEntitySpec."
+                        )
+                    else:
+                        comp_id = "packed_reset_fixed_base"
+                        title = f"Monolithic fixed-base packed_reset capability gate in '{sim}' required FixedVariantPlan adapter"
+                        hypo = (
+                            "In unisim-core==2.7.1 (unisim/backend/motrix/tensor.py:52-61), tensor_capabilities() "
+                            "checks backend._body_floatingbase is not None when _portable_mode and _whole_model_variant_mode "
+                            "are False, falsely disabling packed_reset for all fixed-base manipulation scenes."
+                        )
+                        act_msg = (
+                            "Remove the _body_floatingbase != None gate for qpos/qvel packed_reset in unisim/backend/motrix/tensor.py."
+                        )
                     cards.append(
                         {
                             "severity": "HIGH",
                             "engine": sim,
                             "pillar": "adapter_contract",
-                            "component": "packed_reset_fixed_base",
-                            "title": f"Monolithic fixed-base packed_reset capability gate in '{sim}' required FixedVariantPlan adapter",
+                            "component": comp_id,
+                            "title": title,
                             "symptom": note,
-                            "root_cause_hypothesis": (
-                                "In unisim-core==2.7.1 (unisim/backend/motrix/tensor.py:52-61), tensor_capabilities() "
-                                "checks backend._body_floatingbase is not None when _portable_mode and _whole_model_variant_mode "
-                                "are False, falsely disabling packed_reset for all fixed-base and 6-DoF serial-wrist manipulation scenes."
-                            ),
-                            "recommended_action": (
-                                "Remove the _body_floatingbase != None gate for qpos/qvel packed_reset in unisim/backend/motrix/tensor.py "
-                                "so monolithic manipulation MJCFs work without wrapping in FixedVariantPlan."
-                            ),
+                            "root_cause_hypothesis": hypo,
+                            "recommended_action": act_msg,
                             "evidence_links": {},
                         }
                     )
@@ -553,7 +606,7 @@ def build_triage_cards(
     return cards
 
 
-def run_okr_suite(
+def run_eval_suite(
     output_dir: Path,
     *,
     sims: list[str] | None = None,
@@ -565,14 +618,18 @@ def run_okr_suite(
     record_videos: bool = False,
     job_timeout_s: float = 300.0,
 ) -> dict[str, Any]:
-    """Execute the full subprocess-isolated multi-engine OKR evaluation matrix and build reports."""
-    cfg = load_okr_suite_config()
+    """Execute the full subprocess-isolated multi-engine evaluation matrix and build reports."""
+    cfg = load_eval_suite_config()
     if preset not in cfg["presets"]:
         raise ValueError(f"Unknown preset {preset!r}; choose from {sorted(cfg['presets'])}")
     p_cfg = cfg["presets"][preset]
     robot = robot_kind or cfg["default_robot"]
     kinematics = cfg["default_kinematics"]
     py_map = dict(python_map or {})
+    default_newton_py = REPO_ROOT / "dexhand_newton" / "bin" / "python"
+    if default_newton_py.is_file():
+        for mj311_sim in ("newton", "superdex"):
+            py_map.setdefault(mj311_sim, str(default_newton_py))
     selected_sims = list(SUPPORTED_PHYSICS_BACKENDS) if not sims or sims == ["all"] else list(sims)
     active_pillars = (
         ["accuracy", "stability", "throughput", "dex_tasks"]
@@ -880,9 +937,9 @@ def run_okr_suite(
         encoding="utf-8",
     )
 
-    from scripts.dexhand.okr_report import generate_okr_reports
+    from scripts.dexhand.eval_report import generate_eval_reports
 
-    report_paths = generate_okr_reports(suite_manifest, output_dir)
+    report_paths = generate_eval_reports(suite_manifest, output_dir)
     suite_manifest["report_files"] = report_paths
     suite_json_path.write_text(
         json.dumps(suite_manifest, indent=2, ensure_ascii=False) + "\n",
@@ -933,7 +990,7 @@ def main() -> int:
     )
     py_map = parse_python_map(args.python_map)
 
-    manifest = run_okr_suite(
+    manifest = run_eval_suite(
         args.output,
         sims=sims,
         preset=args.preset,

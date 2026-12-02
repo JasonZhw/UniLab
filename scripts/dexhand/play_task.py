@@ -82,9 +82,9 @@ def main() -> int:
     parser.add_argument("--kinematics", choices=available_kinematics_backends(), default="mujoco_dls")
     parser.add_argument(
         "--render-mode",
-        choices=("interactive", "record"),
+        choices=("interactive", "record", "none"),
         default="interactive",
-        help="UniLab native desktop viewer ('interactive') or headless MP4 capture ('record')",
+        help="UniLab native desktop viewer ('interactive'), headless MP4 capture ('record'), or headless step ('none')",
     )
     parser.add_argument(
         "--output-video",
@@ -128,6 +128,15 @@ def main() -> int:
                 camera=spec.get("camera"),
             )
             print(f"[record] Saved native UniLab playback video: {saved}")
+        elif args.render_mode == "none":
+            from unilab.visualization.interactive_playback import PlaybackControls
+
+            ctl = PlaybackControls(paused=False, speed=1.0)
+            with torch.inference_mode():
+                session.reset()
+                for _ in range(int(session.max_steps)):
+                    session.advance(ctl)
+            print(f"[none] Completed {session.max_steps} headless steps on {args.sim} ({args.task})")
         else:
             run_interactive_playback(
                 session,
