@@ -200,6 +200,8 @@
     "stages": [
       {
         "name": "car_placed",
+        "eval_at": "final",
+        "weight": 20.0,
         "rule": {
           "signal": "car_placed",
           "op": "eq",
@@ -208,6 +210,8 @@
       },
       {
         "name": "electric_toothbrush_placed",
+        "eval_at": "final",
+        "weight": 20.0,
         "rule": {
           "signal": "electric_toothbrush_placed",
           "op": "eq",
@@ -216,6 +220,8 @@
       },
       {
         "name": "hammer_placed",
+        "eval_at": "final",
+        "weight": 20.0,
         "rule": {
           "signal": "hammer_placed",
           "op": "eq",
@@ -224,6 +230,8 @@
       },
       {
         "name": "shoe_placed",
+        "eval_at": "final",
+        "weight": 20.0,
         "rule": {
           "signal": "shoe_placed",
           "op": "eq",
@@ -288,6 +296,15 @@
       "scene_launch_ready": false,
       "threshold_calibration": "source predicate parameters retained; adapter parity pending"
     },
-    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败"
+    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败",
+    "instruction": {
+      "en": "Pack the toy car, electric toothbrush, hammer, and shoe into the box with valid orientations and return hands home.",
+      "zh": "将玩具车、电动牙刷、锤子与鞋子四件物品按朝向装入收纳盒并双手回位。"
+    }
+  },
+  "suite_tier": "challenge",
+  "instruction": {
+    "en": "Pack the toy car, electric toothbrush, hammer, and shoe into the box with valid orientations and return hands home.",
+    "zh": "将玩具车、电动牙刷、锤子与鞋子四件物品按朝向装入收纳盒并双手回位。"
   }
 }

@@ -30,7 +30,15 @@ import numpy as np
 from omegaconf import OmegaConf
 import torch
 
-from unilab.tasks.dexhand import DEXHAND_CONF_ROOT, evaluate, get_floating_task_spec, load_floating_registry, register_floating_task, validate_spec
+from unilab.tasks.dexhand import (
+    DEXHAND_CONF_ROOT,
+    evaluate,
+    get_floating_task_spec,
+    get_task_instruction,
+    load_floating_registry,
+    register_floating_task,
+    validate_spec,
+)
 from scripts.dexhand.kinematics import (
     available_kinematics_backends,
     create_kinematics_backend,
@@ -55,6 +63,7 @@ from scripts.dexhand.physics_backend import (
     SUPPORTED_PHYSICS_BACKENDS,
     create_benchmark_env,
     inspect_all_physics_backends,
+    read_tracked_objects_state,
     resolve_entity_body_names,
     synchronize_backend,
 )
@@ -67,10 +76,21 @@ def build_floating_task_scene(
     robot_kind: str = "wuji",
     *,
     output_dir: Path | None = None,
+    seed: int = 0,
+    perturb_xy_m: float = 0.0,
+    perturb_yaw_rad: float = 0.0,
 ) -> tuple[Path, dict[str, Any]]:
     """Compose a floating-hand MJCF scene for ``task_id`` and ``robot_kind``."""
     spec, _contract = get_floating_task_spec(task_id)
-    return build_floating_scene(task_id, spec, robot_kind=robot_kind, output_dir=output_dir)
+    return build_floating_scene(
+        task_id,
+        spec,
+        robot_kind=robot_kind,
+        output_dir=output_dir,
+        seed=seed,
+        perturb_xy_m=perturb_xy_m,
+        perturb_yaw_rad=perturb_yaw_rad,
+    )
 
 
 def build_floating_env_cfg(
@@ -152,23 +172,19 @@ class FloatingTaskPlaybackSession:
 
     def read_world_state(self) -> dict[str, Any]:
         joints = self.env.scene.read_plan.joint_tensor_view(self.env.scene["robot"])
-        bodies = self.env.scene.read_plan.body_tensor_view(
-            self.env.scene["objects"],
-            resolve_entity_body_names(self.env, "objects", self.entity_bodies),
-        )
-        mech = (
-            self.env.scene.read_plan.joint_tensor_view(self.env.scene["objects"]).joint_pos.detach().cpu().numpy().copy()
-            if self.entity_joints
-            else None
+        obj_state = read_tracked_objects_state(
+            self.env,
+            self.entity_bodies,
+            self.entity_joints,
         )
         return {
             "robot_q": joints.joint_pos.detach().cpu().numpy().copy(),
             "robot_qd": joints.joint_vel.detach().cpu().numpy().copy(),
-            "body_pos_w": bodies.pos_w.detach().cpu().numpy().copy(),
-            "body_quat_w": bodies.quat_w.detach().cpu().numpy().copy(),
-            "body_lin_vel_w": bodies.lin_vel_w.detach().cpu().numpy().copy(),
-            "body_ang_vel_w": bodies.ang_vel_w.detach().cpu().numpy().copy(),
-            "mech_q": mech,
+            "body_pos_w": obj_state["body_pos_w"],
+            "body_quat_w": obj_state["body_quat_w"],
+            "body_lin_vel_w": obj_state["body_lin_vel_w"],
+            "body_ang_vel_w": obj_state["body_ang_vel_w"],
+            "mech_q": obj_state["mech_q"],
         }
 
     def reset(self):
@@ -267,8 +283,19 @@ def run_floating_benchmark(
     num_envs: int = 2,
     warmup_steps: int = 8,
     replay_actions_path: Path | None = None,
+    policy_uri: str = "builtin",
+    enable_vision: bool | None = None,
+    seed: int = 0,
+    perturb_xy_m: float = 0.0,
+    perturb_yaw_rad: float = 0.0,
 ) -> dict[str, Any]:
     """Build scene, run floating-hand rollout, compute all real signals, and score contract."""
+    from scripts.dexhand.policy_runtime import (
+        DexObservationBuilder,
+        PolicyActionExecutor,
+        resolve_policy,
+    )
+
     if render_mode not in SUPPORTED_RENDER_MODES:
         raise ValueError(f"Unsupported render_mode {render_mode!r}; choose from {SUPPORTED_RENDER_MODES}")
     if num_envs < 2:
@@ -276,12 +303,24 @@ def run_floating_benchmark(
 
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
-    scene_xml, scene_receipt = build_floating_task_scene(task_id, robot_kind)
+    scene_xml, scene_receipt = build_floating_task_scene(
+        task_id,
+        robot_kind,
+        seed=seed,
+        perturb_xy_m=perturb_xy_m,
+        perturb_yaw_rad=perturb_yaw_rad,
+    )
     env_cfg, spec, contract, _, _ = build_floating_env_cfg(
         task_id, robot_kind, scene_xml=scene_xml, scene_receipt=scene_receipt
     )
     bench_spec = contract["benchmark"]
     robot_meta = scene_receipt["robot"]
+    ext_policy, policy_source = resolve_policy(policy_uri)
+    vision_active = (
+        bool(enable_vision)
+        if enable_vision is not None
+        else bool(ext_policy.spec.enable_vision if ext_policy is not None else False)
+    )
 
     env, backend_report = create_benchmark_env(
         env_cfg,
@@ -289,6 +328,7 @@ def run_floating_benchmark(
         sim_backend=sim_backend,
     )
     signal_eval = TaskSignalEvaluator(task_id, scene_xml, scene_receipt, num_envs=num_envs)
+    obs_builder: DexObservationBuilder | None = None
 
     try:
         session = FloatingTaskPlaybackSession(
@@ -300,8 +340,33 @@ def run_floating_benchmark(
             kinematics_backend=kinematics_backend,
             max_steps=steps,
         )
-        run_steps = int(steps if steps is not None else session.max_steps)
-        is_full_episode = (steps is None) and (spec["controller"] != "probe")
+        if steps is not None:
+            run_steps = int(steps)
+        elif ext_policy is not None and spec["controller"] == "probe":
+            run_steps = int(math.ceil(4.0 / session.ctrl_dt))
+        else:
+            run_steps = int(session.max_steps)
+        is_full_episode = (steps is None) and (
+            ext_policy is not None or replay_actions_path is not None or spec["controller"] != "probe"
+        )
+
+        policy_exec: PolicyActionExecutor | None = None
+        if ext_policy is not None:
+            obs_builder = DexObservationBuilder(
+                env,
+                task_id=task_id,
+                spec=spec,
+                scene_xml=scene_xml,
+                scene_receipt=scene_receipt,
+                enable_vision=vision_active,
+            )
+            policy_exec = PolicyActionExecutor(
+                ext_policy,
+                policy_source=policy_source,
+                scene_xml=scene_xml,
+                robot_meta=robot_meta,
+                num_envs=num_envs,
+            )
 
         env.reset()
         zero_act = torch.zeros((num_envs, len(robot_meta["joint_names"])), device=env.device)
@@ -315,6 +380,8 @@ def run_floating_benchmark(
         signal_eval.reset_episode(
             init_ws["robot_q"], init_ws["body_pos_w"], init_ws["body_quat_w"], init_ws["mech_q"]
         )
+        if policy_exec is not None:
+            policy_exec.reset(task_id=task_id, instruction=get_task_instruction(task_id))
 
         traces = [
             {
@@ -388,14 +455,28 @@ def run_floating_benchmark(
 
         _record_step(0, cur_ws)
         _append_traj(0, cur_ws)
+        recorded_states: list[np.ndarray] | None = (
+            [np.asarray(session.physics_state()).copy()] if render_mode == "record" else None
+        )
+        last_act_env0 = init_ws["robot_q"][0].astype(np.float32).copy()
         for step_idx in range(1, run_steps + 1):
             session.step_count = step_idx
             if replay_actions is not None:
                 act_row = np.asarray(replay_actions[step_idx - 1], dtype=np.float32)
                 act = np.broadcast_to(act_row[None, :], (num_envs, act_row.shape[0])).copy()
                 _stage = "open_loop_replay"
+            elif policy_exec is not None and obs_builder is not None:
+                obs_step = obs_builder.build(
+                    step_idx - 1,
+                    cur_ws,
+                    traces[0]["frames"][-1]["signals"],
+                    last_act_env0,
+                )
+                act = policy_exec.step_action(obs_step, cur_ws["robot_q"][0])
+                _stage = "external_policy"
             else:
                 act, _stage = session.next_action(cur_ws)
+            last_act_env0 = act[0].astype(np.float32).copy()
             recorded_actions.append(act[0].astype(float).tolist())
             act_tensor = torch.as_tensor(act, device=env.device)
             synchronize_backend(env)
@@ -403,6 +484,8 @@ def run_floating_benchmark(
             step_res = env.step(act_tensor)
             synchronize_backend(env)
             step_times_s.append(time.perf_counter() - t0)
+            if recorded_states is not None:
+                recorded_states.append(np.asarray(session.physics_state()).copy())
             if step_res.terminated.any() or step_res.truncated.any():
                 break
             cur_ws = session.read_world_state()
@@ -444,6 +527,7 @@ def run_floating_benchmark(
                 output_video=output / "preview.mp4",
                 num_steps=run_steps,
                 camera=spec.get("camera"),
+                pre_recorded_states=recorded_states,
             )
         elif render_mode == "interactive":
             run_interactive_playback(
@@ -456,11 +540,34 @@ def run_floating_benchmark(
             if session.controller is not None and hasattr(session.controller, "report")
             else {"controller": "probe", "kinematics_backend": kinematics_backend}
         )
+        policy_report = (
+            policy_exec.summary_report()
+            if policy_exec is not None
+            else {
+                "policy_name": "builtin_replay" if replay_actions is not None else str(spec["controller"]),
+                "policy_source": "open_loop_replay" if replay_actions is not None else "builtin_controller",
+                "action_mode": "joint_pos",
+                "chunk_size": 1,
+                "action_horizon": 1,
+                "enable_vision": False,
+                "accessed_modalities": ["proprio"] if replay_actions is not None else ["proprio", "object_state"],
+                "information_tier": "proprio_only" if replay_actions is not None else "privileged_state",
+            }
+        )
+        ctrl_mode_label = (
+            "open_loop_replay"
+            if replay_actions is not None
+            else ("external_policy" if policy_exec is not None else "closed_loop_ik")
+        )
         receipt = {
             "task_id": task_id,
             "name": contract["name"],
             "category": contract["category"],
+            "suite_tier": spec.get("suite_tier", "core"),
             "tier": spec["tier"],
+            "seed": int(seed),
+            "perturbation": scene_receipt.get("extra", {}).get("perturbation"),
+            "policy": policy_report,
             "embodiment": {
                 "architecture": "floating_hand_no_arm",
                 "robot_kind": robot_kind,
@@ -482,6 +589,8 @@ def run_floating_benchmark(
             "score_signals_wired": signals_non_null,
             "missing_signals_env0": scores[0]["missing_signals"],
             "task_success": [s["success"] for s in scores],
+            "score_0_100": [s["score_0_100"] for s in scores],
+            "stage_points_env0": scores[0]["stage_points"],
             "failure_reasons": [s["failure_reason"] for s in scores],
             "metrics_env0": scores[0]["metrics"],
             "scene_sha256": scene_receipt["scene_sha256"],
@@ -508,7 +617,7 @@ def run_floating_benchmark(
                     "task_id": task_id,
                     "robot_kind": robot_kind,
                     "ctrl_dt": session.ctrl_dt,
-                    "control_mode": "open_loop_replay" if replay_actions is not None else "closed_loop_ik",
+                    "control_mode": ctrl_mode_label,
                     "joint_names": robot_meta["joint_names"],
                     "actions": recorded_actions,
                 },
@@ -524,7 +633,7 @@ def run_floating_benchmark(
                     "sim_backend": sim_backend,
                     "robot_kind": robot_kind,
                     "ctrl_dt": session.ctrl_dt,
-                    "control_mode": "open_loop_replay" if replay_actions is not None else "closed_loop_ik",
+                    "control_mode": ctrl_mode_label,
                     "entity_bodies": list(session.entity_bodies),
                     "frames": trajectory_frames,
                 },
@@ -538,6 +647,8 @@ def run_floating_benchmark(
         )
         return receipt
     finally:
+        if obs_builder is not None:
+            obs_builder.close()
         env.close()
 
 
@@ -594,6 +705,11 @@ def main() -> int:
             help="Physics warmup steps before episode timing",
         )
         p.add_argument("--replay-actions", type=Path, default=None, help="Optional actions.json for open-loop replay")
+        p.add_argument("--policy", default="builtin", help="Policy target ('builtin', 'module:Class', or 'http://host:port')")
+        p.add_argument("--enable-vision", action="store_true", help="Force rendering dual RGB views into obs['vision']")
+        p.add_argument("--seed", type=int, default=0, help="Episode seed for initial pose perturbation")
+        p.add_argument("--perturb-xy-m", type=float, default=0.0, help="Tabletop XY uniform perturbation half-range (m)")
+        p.add_argument("--perturb-yaw-rad", type=float, default=0.0, help="Yaw uniform perturbation half-range (rad)")
 
     args = parser.parse_args()
     if args.command == "audit":
@@ -615,6 +731,11 @@ def main() -> int:
             num_envs=args.num_envs,
             warmup_steps=args.warmup_steps,
             replay_actions_path=args.replay_actions,
+            policy_uri=args.policy,
+            enable_vision=True if args.enable_vision else None,
+            seed=args.seed,
+            perturb_xy_m=args.perturb_xy_m,
+            perturb_yaw_rad=args.perturb_yaw_rad,
         )
         results.append(rec)
     print(

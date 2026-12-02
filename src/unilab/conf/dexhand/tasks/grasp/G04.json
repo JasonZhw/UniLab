@@ -263,7 +263,29 @@
     ],
     "stages": [
       {
+        "name": "contacted",
+        "eval_at": "ever",
+        "weight": 20.0,
+        "rule": {
+          "signal": "hand_contact",
+          "op": "eq",
+          "value": true
+        }
+      },
+      {
+        "name": "initial_lift_2cm",
+        "eval_at": "ever",
+        "weight": 25.0,
+        "rule": {
+          "signal": "height_gain_m",
+          "op": "ge",
+          "value": 0.02
+        }
+      },
+      {
         "name": "lifted",
+        "eval_at": "final",
+        "weight": 15.0,
         "rule": {
           "signal": "height_gain_m",
           "op": "ge",
@@ -272,6 +294,8 @@
       },
       {
         "name": "held_by_hand",
+        "eval_at": "final",
+        "weight": 10.0,
         "rule": {
           "signal": "hand_contact",
           "op": "eq",
@@ -336,6 +360,15 @@
       "scene_launch_ready": false,
       "threshold_calibration": "pending"
     },
-    "failure_policy": "自拟独立抓取协议：先抬升再低于 2 cm 记掉落硬失败；允许抓取前接近。全部距离、速度和保持阈值待试跑校准"
+    "failure_policy": "自拟独立抓取协议：先抬升再低于 2 cm 记掉落硬失败；允许抓取前接近。全部距离、速度和保持阈值待试跑校准",
+    "instruction": {
+      "en": "Grasp the screwdriver by its handle region, lift it at least 5 cm, and hold it steadily for 1.0 s.",
+      "zh": "在螺丝刀手柄有效区抓持，抬升至少 5 cm 并稳定保持 1.0 秒。"
+    }
+  },
+  "suite_tier": "core",
+  "instruction": {
+    "en": "Grasp the screwdriver by its handle region, lift it at least 5 cm, and hold it steadily for 1.0 s.",
+    "zh": "在螺丝刀手柄有效区抓持，抬升至少 5 cm 并稳定保持 1.0 秒。"
   }
 }

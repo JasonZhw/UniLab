@@ -191,6 +191,8 @@
     "stages": [
       {
         "name": "pliers_placed",
+        "eval_at": "final",
+        "weight": 20.0,
         "rule": {
           "signal": "pliers_placed",
           "op": "eq",
@@ -199,6 +201,8 @@
       },
       {
         "name": "hammer_placed",
+        "eval_at": "final",
+        "weight": 20.0,
         "rule": {
           "signal": "hammer_placed",
           "op": "eq",
@@ -207,6 +211,8 @@
       },
       {
         "name": "tape_measure_placed",
+        "eval_at": "final",
+        "weight": 20.0,
         "rule": {
           "signal": "tape_measure_placed",
           "op": "eq",
@@ -215,6 +221,8 @@
       },
       {
         "name": "wrench_placed",
+        "eval_at": "final",
+        "weight": 20.0,
         "rule": {
           "signal": "wrench_placed",
           "op": "eq",
@@ -274,6 +282,15 @@
       "scene_launch_ready": false,
       "threshold_calibration": "source predicate parameters retained; adapter parity pending"
     },
-    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败"
+    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败",
+    "instruction": {
+      "en": "Place the pliers, hammer, tape measure, and wrench into their designated toolbox compartments and return hands home.",
+      "zh": "将钳子、锤子、卷尺与扳手四把工具归位放入工具箱并双手回位。"
+    }
+  },
+  "suite_tier": "challenge",
+  "instruction": {
+    "en": "Place the pliers, hammer, tape measure, and wrench into their designated toolbox compartments and return hands home.",
+    "zh": "将钳子、锤子、卷尺与扳手四把工具归位放入工具箱并双手回位。"
   }
 }

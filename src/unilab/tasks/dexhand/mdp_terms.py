@@ -34,7 +34,7 @@ def source_boxes(device: torch.device | str) -> tuple[torch.Tensor, torch.Tensor
 
 
 class ObjectPose:
-    """Device-resident body pose observation term."""
+    """Device-resident body pose observation term (supports unified or split multi-root entities)."""
 
     def __init__(self, cfg: Any, env: Any) -> None:
         self.entity_name = cfg.params["entity_name"]
@@ -44,16 +44,35 @@ class ObjectPose:
         ):
             raise ValueError("Declare nonempty, unique body names")
 
-    def view(self, env: Any) -> Any:
-        return env.scene.read_plan.body_tensor_view(
-            env.scene[self.entity_name], self.tensor_body_names
+    def read_states(
+        self, env: Any
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Return ``(pos_w, quat_w, lin_vel_w, ang_vel_w)`` across tracked bodies."""
+        if self.entity_name in env.scene.entities:
+            v = env.scene.read_plan.body_tensor_view(
+                env.scene[self.entity_name], self.tensor_body_names
+            )
+            return v.pos_w, v.quat_w, v.lin_vel_w, v.ang_vel_w
+        pos_list, quat_list, lin_list, ang_list = [], [], [], []
+        for qual_name in self.tensor_body_names:
+            ent_key = qual_name.split("/", 1)[0]
+            v = env.scene.read_plan.body_tensor_view(env.scene[ent_key], (qual_name,))
+            pos_list.append(v.pos_w)
+            quat_list.append(v.quat_w)
+            lin_list.append(v.lin_vel_w)
+            ang_list.append(v.ang_vel_w)
+        return (
+            torch.cat(pos_list, dim=1),
+            torch.cat(quat_list, dim=1),
+            torch.cat(lin_list, dim=1),
+            torch.cat(ang_list, dim=1),
         )
 
     def __call__(self, env: Any, entity_name: str, body_names: Any) -> torch.Tensor:
         if env.scene.read_plan is None:
             return torch.zeros((env.num_envs, len(self.tensor_body_names) * 7), device=env.device)
-        state = self.view(env)
-        return torch.cat((state.pos_w, state.quat_w), dim=-1).flatten(start_dim=1)
+        pos_w, quat_w, _lin, _ang = self.read_states(env)
+        return torch.cat((pos_w, quat_w), dim=-1).flatten(start_dim=1)
 
 
 class DexObjectState(ObjectPose):
@@ -62,9 +81,9 @@ class DexObjectState(ObjectPose):
     def __call__(self, env: Any, entity_name: str, body_names: Any) -> torch.Tensor:
         if env.scene.read_plan is None:
             return torch.zeros((env.num_envs, len(self.tensor_body_names) * 13), device=env.device)
-        view = self.view(env)
+        pos_w, quat_w, lin_vel_w, ang_vel_w = self.read_states(env)
         return torch.cat(
-            (view.pos_w, view.quat_w, view.lin_vel_w, view.ang_vel_w), dim=-1
+            (pos_w, quat_w, lin_vel_w, ang_vel_w), dim=-1
         ).flatten(start_dim=1)
 
 
@@ -72,7 +91,8 @@ class DexMeanHeight(ObjectPose):
     """Mean world-Z height metric across tracked object bodies."""
 
     def __call__(self, env: Any, entity_name: str, body_names: Any) -> torch.Tensor:
-        return self.view(env).pos_w[..., 2].mean(dim=1)
+        pos_w, _q, _lv, _av = self.read_states(env)
+        return pos_w[..., 2].mean(dim=1)
 
 
 class SourceGeometry(ObjectPose):
@@ -86,8 +106,8 @@ class SourceGeometry(ObjectPose):
         self.tube_bbox, self.rack_bbox = source_boxes(env.device)
 
     def checks(self, env: Any) -> torch.Tensor:
-        state = self.view(env)
-        return geometry_checks(state.pos_w, state.quat_w, self.tube_bbox, self.rack_bbox)
+        pos_w, quat_w, _lv, _av = self.read_states(env)
+        return geometry_checks(pos_w, quat_w, self.tube_bbox, self.rack_bbox)
 
     def __call__(self, env: Any, entity_name: str, body_names: Any) -> torch.Tensor:
         if env.scene.read_plan is None:

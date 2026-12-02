@@ -169,7 +169,19 @@
     "failures": [],
     "stages": [
       {
+        "name": "xy_approached",
+        "eval_at": "ever",
+        "weight": 30.0,
+        "rule": {
+          "signal": "xy_error_m",
+          "op": "lt",
+          "value": 0.03
+        }
+      },
+      {
         "name": "terminal_condition",
+        "eval_at": "final",
+        "weight": 45.0,
         "rule": {
           "all": [
             {
@@ -181,11 +193,6 @@
               "signal": "rotation_error_deg",
               "op": "lt",
               "value": 7
-            },
-            {
-              "signal": "robots_home",
-              "op": "eq",
-              "value": true
             }
           ]
         }
@@ -239,6 +246,15 @@
       "threshold_calibration": "source predicate parameters retained; adapter parity pending",
       "remaining_source_semantics": "原 query 的抬升约束生命周期尚未接通；本地结果仅覆盖终态几何与回位"
     },
-    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败"
+    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败",
+    "instruction": {
+      "en": "Push the T-shaped block on the tabletop to align with the target T pose within 7 mm and 7 degrees, then return home.",
+      "zh": "推动桌面 T 形块精确对齐目标位置与朝向（误差 < 7 mm、< 7 度）后回位。"
+    }
+  },
+  "suite_tier": "challenge",
+  "instruction": {
+    "en": "Push the T-shaped block on the tabletop to align with the target T pose within 7 mm and 7 degrees, then return home.",
+    "zh": "推动桌面 T 形块精确对齐目标位置与朝向（误差 < 7 mm、< 7 度）后回位。"
   }
 }

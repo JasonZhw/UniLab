@@ -248,7 +248,73 @@ def resolve_entity_body_names(
     has_composed = bool(getattr(getattr(env, "cfg", None), "scene", None) and env.cfg.scene.entity_assets)
     if not has_composed:
         return tuple(body_names)
-    return tuple(b if "/" in b else f"{entity_name}/{b}" for b in body_names)
+    if entity_name in env.scene.entities:
+        return tuple(b if "/" in b else f"{entity_name}/{b}" for b in body_names)
+    body_owner: dict[str, str] = {}
+    for ent_key, ent_cfg in env.cfg.scene.entities.items():
+        for b in ent_cfg.body_names or ():
+            raw_b = b.split("/", 1)[-1]
+            body_owner[raw_b] = b if "/" in b else f"{ent_key}/{b}"
+    return tuple(b if "/" in b else body_owner.get(b, f"{entity_name}/{b}") for b in body_names)
+
+
+def read_tracked_objects_state(
+    env: Any,
+    entity_bodies: tuple[str, ...] | list[str],
+    entity_joints: tuple[str, ...] | list[str] = (),
+) -> dict[str, Any]:
+    """Read ``(pos_w, quat_w, lin_vel_w, ang_vel_w, mech_q)`` for ``entity_bodies`` across unified or split entities."""
+    if "objects" in env.scene.entities:
+        bodies = env.scene.read_plan.body_tensor_view(
+            env.scene["objects"],
+            resolve_entity_body_names(env, "objects", entity_bodies),
+        )
+        mech = (
+            env.scene.read_plan.joint_tensor_view(env.scene["objects"]).joint_pos.detach().cpu().numpy().copy()
+            if entity_joints
+            else None
+        )
+        return {
+            "body_pos_w": bodies.pos_w.detach().cpu().numpy().copy(),
+            "body_quat_w": bodies.quat_w.detach().cpu().numpy().copy(),
+            "body_lin_vel_w": bodies.lin_vel_w.detach().cpu().numpy().copy(),
+            "body_ang_vel_w": bodies.ang_vel_w.detach().cpu().numpy().copy(),
+            "mech_q": mech,
+        }
+
+    qual_names = resolve_entity_body_names(env, "objects", entity_bodies)
+    pos_list, quat_list, lin_list, ang_list = [], [], [], []
+    for qname in qual_names:
+        ent_key = qname.split("/", 1)[0]
+        v = env.scene.read_plan.body_tensor_view(env.scene[ent_key], (qname,))
+        pos_list.append(v.pos_w.detach().cpu().numpy().copy())
+        quat_list.append(v.quat_w.detach().cpu().numpy().copy())
+        lin_list.append(v.lin_vel_w.detach().cpu().numpy().copy())
+        ang_list.append(v.ang_vel_w.detach().cpu().numpy().copy())
+
+    mech = None
+    if entity_joints:
+        joint_cols = []
+        for j_raw in entity_joints:
+            for ent_key, ent_cfg in env.cfg.scene.entities.items():
+                if ent_key == "robot":
+                    continue
+                j_list = list(ent_cfg.joint_names or ())
+                for idx, jq in enumerate(j_list):
+                    if jq.split("/", 1)[-1] == j_raw:
+                        jv = env.scene.read_plan.joint_tensor_view(env.scene[ent_key]).joint_pos
+                        joint_cols.append(jv[:, idx : idx + 1].detach().cpu().numpy().copy())
+                        break
+        if joint_cols:
+            mech = np.concatenate(joint_cols, axis=1)
+
+    return {
+        "body_pos_w": np.concatenate(pos_list, axis=1),
+        "body_quat_w": np.concatenate(quat_list, axis=1),
+        "body_lin_vel_w": np.concatenate(lin_list, axis=1),
+        "body_ang_vel_w": np.concatenate(ang_list, axis=1),
+        "mech_q": mech,
+    }
 
 
 def _absolutize_mjcf_assets(root: ET.Element, base_dir: Path) -> None:
@@ -411,12 +477,22 @@ def _compose_newton_portable_cfg(instantiated_cfg: Any) -> Any:
             w.append(copy.deepcopy(chosen_bodies[0]))
             eff_root = str(chosen_bodies[0].get("name"))
         for b_el in w.iter("body"):
-            if b_el.find("inertial") is None and b_el.find("geom") is None:
+            in_el = b_el.find("inertial")
+            if in_el is None and b_el.find("geom") is None:
                 ET.SubElement(
                     b_el,
                     "inertial",
                     {"pos": "0 0 0", "mass": "1e-5", "diaginertia": "1e-8 1e-8 1e-8"},
                 )
+            elif in_el is not None:
+                try:
+                    m_val = float(in_el.get("mass", "1.0"))
+                except ValueError:
+                    m_val = 1.0
+                if m_val <= 0.0:
+                    in_el.set("mass", "0.05")
+                    in_el.set("diaginertia", "1e-5 1e-5 1e-5")
+                    in_el.attrib.pop("fullinertia", None)
         for sec in ("contact", "tendon", "equality", "keyframe", "sensor"):
             sec_el = r.find(sec)
             if sec_el is not None:
@@ -438,44 +514,106 @@ def _compose_newton_portable_cfg(instantiated_cfg: Any) -> Any:
     free_specs: list[SceneEntitySpec] = []
     fixed_specs: list[SceneEntitySpec] = []
     new_entities: dict[str, EntityCfg] = {}
+    split_obj_body_map: dict[str, str] = {}
 
     if obj_cfg is not None and obj_top:
         free_obj_count = sum(1 for b in obj_top if _has_freejoint(b))
         if len(obj_top) > 1 and free_obj_count > 0:
-            raise NotImplementedError(
-                f"Newton portable composition cannot merge {len(obj_top)} multi-freejoint object roots "
-                f"({[b.get('name') for b in obj_top]}) under a single 'objects' EntityCfg"
-            )
-        obj_all_joints: set[str] = set()
-        for b in obj_top:
-            obj_all_joints |= _subtree_names(b, "joint")
-        obj_is_free = len(obj_top) == 1 and _has_freejoint(obj_top[0])
-        wrap_obj = None if obj_is_free else "objects_mount"
-        obj_xml, obj_eff_root = _write_part(
-            "objects",
-            obj_top,
-            wrap_root_name=wrap_obj,
-            keep_actuators_for_joints=obj_all_joints,
-        )
-        obj_init = _root_init_state(obj_eff_root) if obj_is_free else EntityInitialState()
-        spec_obj = (
-            SceneEntitySpec("objects", ModelSourceDescriptor(model_file=obj_xml), initial_state=obj_init)
-            if obj_is_free
-            else SceneEntitySpec(
+            req_bodies = list(obj_cfg.body_names or ())
+            req_joints = list(obj_cfg.joint_names or ())
+            req_acts = list(obj_cfg.actuator_names or ())
+            free_sub_bodies = [b for b in obj_top if _has_freejoint(b)]
+            fixed_sub_bodies = [b for b in obj_top if not _has_freejoint(b)]
+
+            for idx, fb in enumerate(free_sub_bodies):
+                ent_key = f"objects_{idx}"
+                sub_b_set = _subtree_names(fb, "body")
+                sub_j_set = _subtree_names(fb, "joint")
+                part_xml, part_root = _write_part(
+                    ent_key,
+                    [fb],
+                    wrap_root_name=None,
+                    keep_actuators_for_joints=sub_j_set,
+                )
+                part_init = _root_init_state(part_root)
+                free_specs.append(
+                    SceneEntitySpec(ent_key, ModelSourceDescriptor(model_file=part_xml), initial_state=part_init)
+                )
+                matched_bodies = [b for b in req_bodies if b in sub_b_set] or [part_root]
+                matched_joints = [j for j in req_joints if j in sub_j_set]
+                for b in matched_bodies:
+                    split_obj_body_map[b] = f"{ent_key}/{b}"
+                new_entities[ent_key] = EntityCfg(
+                    physical_entity=ent_key,
+                    root_body_name=f"{ent_key}/{part_root}",
+                    joint_names=[f"{ent_key}/{j}" for j in matched_joints] if matched_joints else None,
+                    actuator_names=[f"{ent_key}/{a}" for a in req_acts if a in sub_j_set],
+                    body_names=[f"{ent_key}/{b}" for b in matched_bodies],
+                )
+
+            if fixed_sub_bodies:
+                ent_key = "objects_static"
+                sub_b_set = set()
+                sub_j_set = set()
+                for stb in fixed_sub_bodies:
+                    sub_b_set |= _subtree_names(stb, "body")
+                    sub_j_set |= _subtree_names(stb, "joint")
+                part_xml, part_root = _write_part(
+                    ent_key,
+                    fixed_sub_bodies,
+                    wrap_root_name="objects_mount",
+                    keep_actuators_for_joints=sub_j_set,
+                )
+                fixed_specs.append(
+                    SceneEntitySpec(
+                        ent_key,
+                        ModelSourceDescriptor(model_file=part_xml),
+                        root_mode="fixed",
+                        initial_state=EntityInitialState(),
+                    )
+                )
+                matched_bodies = [b for b in req_bodies if b in sub_b_set]
+                matched_joints = [j for j in req_joints if j in sub_j_set]
+                for b in matched_bodies:
+                    split_obj_body_map[b] = f"{ent_key}/{b}"
+                new_entities[ent_key] = EntityCfg(
+                    physical_entity=ent_key,
+                    root_body_name=f"{ent_key}/{part_root}",
+                    joint_names=[f"{ent_key}/{j}" for j in matched_joints] if matched_joints else None,
+                    actuator_names=[f"{ent_key}/{a}" for a in req_acts if a in sub_j_set],
+                    body_names=[f"{ent_key}/{b}" for b in matched_bodies] if matched_bodies else None,
+                )
+        else:
+            obj_all_joints: set[str] = set()
+            for b in obj_top:
+                obj_all_joints |= _subtree_names(b, "joint")
+            obj_is_free = len(obj_top) == 1 and _has_freejoint(obj_top[0])
+            wrap_obj = None if obj_is_free else "objects_mount"
+            obj_xml, obj_eff_root = _write_part(
                 "objects",
-                ModelSourceDescriptor(model_file=obj_xml),
-                root_mode="fixed",
-                initial_state=obj_init,
+                obj_top,
+                wrap_root_name=wrap_obj,
+                keep_actuators_for_joints=obj_all_joints,
             )
-        )
-        (free_specs if obj_is_free else fixed_specs).append(spec_obj)
-        new_entities["objects"] = EntityCfg(
-            physical_entity="objects",
-            root_body_name=f"objects/{obj_eff_root}",
-            joint_names=[f"objects/{j}" for j in (obj_cfg.joint_names or [])] if obj_cfg.joint_names else None,
-            actuator_names=[f"objects/{a}" for a in (obj_cfg.actuator_names or [])],
-            body_names=[f"objects/{b}" for b in (obj_cfg.body_names or [])] if obj_cfg.body_names else None,
-        )
+            obj_init = _root_init_state(obj_eff_root) if obj_is_free else EntityInitialState()
+            spec_obj = (
+                SceneEntitySpec("objects", ModelSourceDescriptor(model_file=obj_xml), initial_state=obj_init)
+                if obj_is_free
+                else SceneEntitySpec(
+                    "objects",
+                    ModelSourceDescriptor(model_file=obj_xml),
+                    root_mode="fixed",
+                    initial_state=obj_init,
+                )
+            )
+            (free_specs if obj_is_free else fixed_specs).append(spec_obj)
+            new_entities["objects"] = EntityCfg(
+                physical_entity="objects",
+                root_body_name=f"objects/{obj_eff_root}",
+                joint_names=[f"objects/{j}" for j in (obj_cfg.joint_names or [])] if obj_cfg.joint_names else None,
+                actuator_names=[f"objects/{a}" for a in (obj_cfg.actuator_names or [])],
+                body_names=[f"objects/{b}" for b in (obj_cfg.body_names or [])] if obj_cfg.body_names else None,
+            )
 
     if rob_cfg is not None and rob_top:
         rob_all_joints: set[str] = set()
@@ -535,22 +673,48 @@ def _compose_newton_portable_cfg(instantiated_cfg: Any) -> Any:
     instantiated_cfg.events = {
         "restore_scene": EventTermCfg(func=reset_mapped_entities_to_default, mode="reset")
     }
+
     for grp in instantiated_cfg.observations.values():
         terms = getattr(grp, "terms", None) or {}
-        for t_cfg in terms.values():
+        rebuilt_terms: dict[str, Any] = {}
+        for t_name, t_cfg in list(terms.items()):
             params = getattr(t_cfg, "params", None)
             if isinstance(params, dict) and "entity_name" in params and "body_names" in params:
                 ent = params["entity_name"]
+                if ent == "objects" and split_obj_body_map:
+                    for b_idx, raw_b in enumerate(params["body_names"]):
+                        qname = raw_b if "/" in raw_b else split_obj_body_map[raw_b]
+                        ent_key = qname.split("/", 1)[0]
+                        sub_cfg = copy.deepcopy(t_cfg)
+                        sub_cfg.params["entity_name"] = ent_key
+                        sub_cfg.params["body_names"] = [qname]
+                        rebuilt_terms[f"{t_name}_{b_idx}"] = sub_cfg
+                    continue
                 params["body_names"] = [
                     b if "/" in b else f"{ent}/{b}" for b in params["body_names"]
                 ]
-    for m_cfg in instantiated_cfg.metrics.values():
+            rebuilt_terms[t_name] = t_cfg
+        grp.terms = rebuilt_terms
+
+    rebuilt_metrics: dict[str, Any] = {}
+    for m_name, m_cfg in list(instantiated_cfg.metrics.items()):
         params = getattr(m_cfg, "params", None)
         if isinstance(params, dict) and "entity_name" in params and "body_names" in params:
             ent = params["entity_name"]
+            if ent == "objects" and split_obj_body_map:
+                for b_idx, raw_b in enumerate(params["body_names"]):
+                    qname = raw_b if "/" in raw_b else split_obj_body_map[raw_b]
+                    ent_key = qname.split("/", 1)[0]
+                    sub_m = copy.deepcopy(m_cfg)
+                    sub_m.params["entity_name"] = ent_key
+                    sub_m.params["body_names"] = [qname]
+                    rebuilt_metrics[m_name if b_idx == 0 else f"{m_name}_{b_idx}"] = sub_m
+                continue
             params["body_names"] = [
                 b if "/" in b else f"{ent}/{b}" for b in params["body_names"]
             ]
+        rebuilt_metrics[m_name] = m_cfg
+    instantiated_cfg.metrics = rebuilt_metrics
     return instantiated_cfg
 
 
@@ -723,6 +887,7 @@ __all__ = [
     "create_benchmark_env",
     "inspect_all_physics_backends",
     "inspect_physics_backend",
+    "read_tracked_objects_state",
     "resolve_entity_body_names",
     "synchronize_backend",
 ]

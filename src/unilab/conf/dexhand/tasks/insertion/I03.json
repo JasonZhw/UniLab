@@ -176,7 +176,47 @@
     "failures": [],
     "stages": [
       {
+        "name": "key_aligned",
+        "eval_at": "ever",
+        "weight": 25.0,
+        "rule": {
+          "all": [
+            {
+              "signal": "xy_error_m",
+              "op": "lt",
+              "value": 0.015
+            },
+            {
+              "signal": "upright_deg",
+              "op": "lt",
+              "value": 15
+            }
+          ]
+        }
+      },
+      {
+        "name": "key_inserted",
+        "eval_at": "final",
+        "weight": 35.0,
+        "rule": {
+          "all": [
+            {
+              "signal": "depth_m",
+              "op": "gt",
+              "value": 0.025
+            },
+            {
+              "signal": "xy_error_m",
+              "op": "lt",
+              "value": 0.007
+            }
+          ]
+        }
+      },
+      {
         "name": "terminal_condition",
+        "eval_at": "final",
+        "weight": 40.0,
         "rule": {
           "all": [
             {
@@ -251,6 +291,15 @@
       "threshold_calibration": "source predicate parameters retained; adapter parity pending",
       "remaining_source_semantics": "终态不证明双手交接，交接只属于原指令；未来若强制交接需另立协议"
     },
-    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败"
+    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败",
+    "instruction": {
+      "en": "Insert the key into the keyhole to depth > 2.5 cm with sub-centimeter alignment and rotate it toward the unlock angle.",
+      "zh": "将钥匙精确对准插入锁孔超过 2.5 cm 并旋转至开锁角度。"
+    }
+  },
+  "suite_tier": "challenge",
+  "instruction": {
+    "en": "Insert the key into the keyhole to depth > 2.5 cm with sub-centimeter alignment and rotate it toward the unlock angle.",
+    "zh": "将钥匙精确对准插入锁孔超过 2.5 cm 并旋转至开锁角度。"
   }
 }

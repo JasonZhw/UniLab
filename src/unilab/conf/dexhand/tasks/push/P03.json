@@ -203,7 +203,28 @@
     "failures": [],
     "stages": [
       {
+        "name": "dustpan_posture_valid",
+        "eval_at": "final",
+        "weight": 20.0,
+        "rule": {
+          "all": [
+            {
+              "signal": "shovel_not_lifted",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "signal": "shovel_upright_deg",
+              "op": "lt",
+              "value": 5
+            }
+          ]
+        }
+      },
+      {
         "name": "cubes_collected",
+        "eval_at": "final",
+        "weight": 55.0,
         "rule": {
           "any": [
             {
@@ -277,6 +298,15 @@
       "scene_launch_ready": false,
       "threshold_calibration": "source predicate parameters retained; adapter parity pending"
     },
-    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败"
+    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败",
+    "instruction": {
+      "en": "Coordinate the broom and dustpan with both hands to sweep all three cubes into the dustpan and return home.",
+      "zh": "双手配合操纵扫帚与簸箕将三块积木全部扫入簸箕并回位。"
+    }
+  },
+  "suite_tier": "challenge",
+  "instruction": {
+    "en": "Coordinate the broom and dustpan with both hands to sweep all three cubes into the dustpan and return home.",
+    "zh": "双手配合操纵扫帚与簸箕将三块积木全部扫入簸箕并回位。"
   }
 }

@@ -211,6 +211,122 @@ class TestDexhandNativeIntegration(unittest.TestCase):
             self.assertTrue(bool(task_cmp["category"]))
             self.assertTrue(Path(task_cmp["report_markdown"]).is_file())
 
+    def test_staged_scoring_policy_protocols_and_multiseed_eval(self) -> None:
+        import threading
+
+        from scripts.dexhand.example_policies import AdaptiveChunkedGraspPolicy
+        from scripts.dexhand.policy_runtime import create_policy_http_server
+        from unilab.tasks.dexhand import get_task_instruction, list_tasks_by_suite_tier
+
+        self.assertEqual(len(list_tasks_by_suite_tier("core")), 12)
+        self.assertEqual(len(list_tasks_by_suite_tier("challenge")), 9)
+        inst_g01 = get_task_instruction("G01")
+        self.assertIn("apple", inst_g01["en"].lower())
+        self.assertTrue(bool(inst_g01["zh"]))
+
+        # Verify 0-100 milestone partial scoring differentiation on G01
+        _, g01_contract = get_floating_task_spec("G01")
+        g01_bench = g01_contract["benchmark"]
+        idle_trace = {
+            "task_id": "G01",
+            "protocol_version": g01_bench["protocol_version"],
+            "kind": "recorded",
+            "complete": True,
+            "frames": [
+                {"t_s": 0.0, "signals": {"height_gain_m": 0.0, "speed_m_s": 0.0, "hand_contact": False, "dropped": False}},
+                {"t_s": 0.1, "signals": {"height_gain_m": 0.0, "speed_m_s": 0.0, "hand_contact": False, "dropped": False}},
+            ],
+        }
+        self.assertEqual(evaluate("G01", g01_bench, idle_trace)["score_0_100"], 0.0)
+
+        partial_slip_trace = {
+            "task_id": "G01",
+            "protocol_version": g01_bench["protocol_version"],
+            "kind": "recorded",
+            "complete": True,
+            "frames": [
+                {"t_s": 0.0, "signals": {"height_gain_m": 0.0, "speed_m_s": 0.0, "hand_contact": False, "dropped": False}},
+                {"t_s": 0.05, "signals": {"height_gain_m": 0.03, "speed_m_s": 0.02, "hand_contact": True, "dropped": False}},
+                {"t_s": 0.10, "signals": {"height_gain_m": 0.005, "speed_m_s": 0.01, "hand_contact": False, "dropped": False}},
+            ],
+        }
+        ev_partial = evaluate("G01", g01_bench, partial_slip_trace)
+        self.assertFalse(ev_partial["success"])
+        self.assertEqual(ev_partial["score_0_100"], 45.0)
+
+        full_pass_trace = {
+            "task_id": "G01",
+            "protocol_version": g01_bench["protocol_version"],
+            "kind": "recorded",
+            "complete": True,
+            "frames": [
+                {
+                    "t_s": round(0.05 * k, 4),
+                    "signals": {
+                        "height_gain_m": 0.0 if k == 0 else 0.08,
+                        "speed_m_s": 0.0 if k == 0 else 0.01,
+                        "hand_contact": False if k == 0 else True,
+                        "dropped": False,
+                    },
+                }
+                for k in range(26)
+            ],
+        }
+        ev_full = evaluate("G01", g01_bench, full_pass_trace)
+        self.assertTrue(ev_full["success"])
+        self.assertEqual(ev_full["score_0_100"], 100.0)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = Path(tmp)
+            # 1) Sensor-only Python plugin policy with dual EGL RGB vision
+            vis_rec = run_floating_benchmark(
+                "G01",
+                tpath / "vis_pol",
+                robot_kind="sharpa",
+                sim_backend="mujoco",
+                steps=4,
+                warmup_steps=0,
+                policy_uri="scripts.dexhand.example_policies:VisionSensorDemoPolicy",
+            )
+            self.assertEqual(vis_rec["policy"]["information_tier"], "sensor_only")
+            self.assertIn("vision", vis_rec["policy"]["accessed_modalities"])
+            self.assertNotIn("object_state", vis_rec["policy"]["accessed_modalities"])
+
+            # 2) Local HTTP policy server + multi-seed standard perturbation mode
+            srv = create_policy_http_server(AdaptiveChunkedGraspPolicy(), host="127.0.0.1", port=0)
+            port = srv.server_address[1]
+            thr = threading.Thread(target=srv.serve_forever, daemon=True)
+            thr.start()
+            try:
+                http_cmp = run_task_eval_from_config(
+                    {
+                        "task": "G01",
+                        "robot": "sharpa",
+                        "kinematics": "mujoco_dls",
+                        "policy": f"http://127.0.0.1:{port}",
+                        "backends": ["mujoco", "motrix"],
+                        "eval_mode": "standard",
+                        "seeds": [0, 1],
+                        "perturb_xy_m": 0.02,
+                        "perturb_yaw_rad": 0.15,
+                        "render_mode": "none",
+                        "num_envs": 2,
+                        "warmup_steps": 0,
+                        "steps": 6,
+                        "output_dir": str(tpath / "http_eval"),
+                    },
+                    config_path=DEFAULT_TASK_EVAL_CONFIG,
+                )
+                self.assertEqual(http_cmp["closed_loop"]["mujoco"]["status"], "ok")
+                self.assertEqual(http_cmp["closed_loop"]["motrix"]["status"], "ok")
+                self.assertEqual(http_cmp["closed_loop"]["mujoco"]["episodes_evaluated"], 2)
+                pol_meta = http_cmp["closed_loop"]["mujoco"]["receipt"]["policy"]
+                self.assertEqual(pol_meta["information_tier"], "privileged_state")
+                self.assertGreaterEqual(pol_meta["query_count"], 2)
+            finally:
+                srv.shutdown()
+                srv.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -150,7 +150,29 @@
     "failures": [],
     "stages": [
       {
+        "name": "partial_reorient",
+        "eval_at": "ever",
+        "weight": 25.0,
+        "rule": {
+          "signal": "rotation_error_rad",
+          "op": "lt",
+          "value": 0.3
+        }
+      },
+      {
+        "name": "near_target_orientation",
+        "eval_at": "final",
+        "weight": 35.0,
+        "rule": {
+          "signal": "rotation_error_rad",
+          "op": "lt",
+          "value": 0.18
+        }
+      },
+      {
         "name": "terminal_condition",
+        "eval_at": "final",
+        "weight": 40.0,
         "rule": {
           "signal": "rotation_error_rad",
           "op": "lt",
@@ -190,6 +212,15 @@
       "scene_launch_ready": false,
       "threshold_calibration": "source predicate parameters retained; adapter parity pending"
     },
-    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败"
+    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败",
+    "instruction": {
+      "en": "Reorient the ellipsoid egg in-hand with locked wrist until its orientation error to the target pose is under 0.10 rad.",
+      "zh": "在手腕锁定状态下将掌中蛋形刚体旋转至目标朝向（误差 < 0.10 rad）。"
+    }
+  },
+  "suite_tier": "core",
+  "instruction": {
+    "en": "Reorient the ellipsoid egg in-hand with locked wrist until its orientation error to the target pose is under 0.10 rad.",
+    "zh": "在手腕锁定状态下将掌中蛋形刚体旋转至目标朝向（误差 < 0.10 rad）。"
   }
 }

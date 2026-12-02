@@ -183,7 +183,19 @@
     "failures": [],
     "stages": [
       {
+        "name": "opened_past_1rad",
+        "eval_at": "ever",
+        "weight": 50.0,
+        "rule": {
+          "signal": "faucet_joint_rad",
+          "op": "ge",
+          "value": 1.0
+        }
+      },
+      {
         "name": "closed_at_end",
+        "eval_at": "final",
+        "weight": 0.0,
         "rule": {
           "signal": "faucet_joint_rad",
           "op": "lt",
@@ -228,6 +240,15 @@
       "scene_launch_ready": false,
       "threshold_calibration": "pending"
     },
-    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败"
+    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败",
+    "instruction": {
+      "en": "Turn the faucet handle open past 1.0 rad and then turn it back closed below 0.52 rad.",
+      "zh": "先将水龙头把手旋开超过 1.0 rad，再旋回关闭至 0.52 rad 以下。"
+    }
+  },
+  "suite_tier": "core",
+  "instruction": {
+    "en": "Turn the faucet handle open past 1.0 rad and then turn it back closed below 0.52 rad.",
+    "zh": "先将水龙头把手旋开超过 1.0 rad，再旋回关闭至 0.52 rad 以下。"
   }
 }

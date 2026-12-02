@@ -1,13 +1,14 @@
-"""Config-driven single-task launcher and multi-backend head-to-head evaluator.
+"""Config-driven Policy & Multi-Backend evaluator for ``unilab.tasks.dexhand``.
 
-Loads ``src/unilab/conf/dexhand/task_eval.yaml`` (or a custom ``--config`` YAML)
-and accepts optional ``key=value`` overrides on the command line so users can:
-1. Launch any single dexterous manipulation task in ``interactive``, ``record``,
-   or ``none`` mode on a chosen physics & kinematics backend.
-2. Compare multiple physics backends side-by-side on the exact same task (both
-   closed-loop controller execution and open-loop reference action-tape replay),
-   automatically routing ``newton`` / ``superdex`` to ``dexhand_newton`` when
-   present.
+Loads ``src/unilab/conf/dexhand/task_eval.yaml`` (or ``--config``) with optional
+``key=value`` CLI overrides to support:
+1. Evaluating any external ``DexPolicy`` (in-process Python plugin or local HTTP
+   service with Action Chunking) using ``0 ~ 100`` staged milestone scores,
+   success rates, and automatic observation modality transparency tags.
+2. Comparing multiple physics backends side-by-side in ``deterministic`` mode
+   (canonical ``seed=0`` + open-loop action-tape consistency) or ``standard``
+   mode (multi-seed tabletop pose perturbations).
+3. Evaluating an entire ``suite_tier`` (``core`` 12 tasks or ``challenge`` 9 tasks).
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import json
+import math
 from pathlib import Path
 import subprocess
 import sys
@@ -36,10 +38,13 @@ from unilab.tasks.dexhand import (
     DEXHAND_CONF_ROOT,
     compare_trajectory_files,
     get_floating_task_spec,
+    get_task_instruction,
+    list_tasks_by_suite_tier,
     load_floating_registry,
 )
 
 DEFAULT_TASK_EVAL_CONFIG: Path = DEXHAND_CONF_ROOT / "task_eval.yaml"
+SUPPORTED_EVAL_MODES: tuple[str, ...] = ("deterministic", "standard")
 
 
 def _resolve_python_map(explicit_map: dict[str, str] | None = None) -> dict[str, str]:
@@ -73,40 +78,90 @@ def _extract_peak_penetration_m(physics_file: Path) -> float | None:
     return max(vals) if vals else None
 
 
+def _mean_std(vals: list[float]) -> tuple[float | None, float | None]:
+    if not vals:
+        return None, None
+    mean_v = sum(vals) / len(vals)
+    var_v = sum((x - mean_v) ** 2 for x in vals) / len(vals)
+    return round(mean_v, 2), round(math.sqrt(var_v), 2)
+
+
 def _render_comparison_markdown(summary: dict[str, Any], out_dir: Path) -> str:
     task_id = summary["task"]
     task_name = summary["task_name"]
+    eval_mode = summary.get("eval_mode", "deterministic")
+    seeds = summary.get("seeds", [0])
+    inst = summary.get("instruction", {})
+
     lines = [
-        f"# Single-Task Multi-Backend Comparison Report — `{task_id}` ({task_name})",
+        f"# Single-Task Policy & Multi-Backend Evaluation Report — `{task_id}` ({task_name})",
         "",
         f"- **Generated (UTC)**: `{summary['generated_at_utc']}`",
         f"- **Config File**: `{summary['config_path']}`",
-        f"- **Task**: `{task_id}` (`{summary['category']}`) | **Hand**: `{summary['robot']}` | **Kinematics**: `{summary['kinematics']}`",
+        f"- **Task**: `{task_id}` (`{summary['category']}`, tier=`{summary.get('suite_tier', 'core')}`) | **Hand**: `{summary['robot']}` | **Kinematics**: `{summary['kinematics']}`",
+        f"- **Policy Config**: `{summary.get('policy', 'builtin')}` | **Eval Mode**: `{eval_mode}` (`{len(seeds)}` episode(s): `seeds={seeds}`)",
         f"- **Reference Backend**: `{summary['reference_backend']}` | **Render Mode**: `{summary['render_mode']}` | **Envs**: `{summary['num_envs']}`",
-        "",
-        "> **Attribution Contract**: Closed-loop runs measure end-to-end task execution under the configured IK/phase controller on each backend. Open-loop replay runs feed the exact joint-position control tape recorded on the reference backend and report `simulation_consistency_not_physical_accuracy`.",
-        "",
-        "## 1. Closed-Loop Task Execution Across Physics Backends",
-        "",
-        "| Backend | Status | Contract Success | Mean Step (ms) | Peak Penetration | Key Task Metrics | Video / Diagnostic |",
-        "|---|---|---|---|---|---|---|",
     ]
+    if inst.get("en"):
+        lines.append(f"- **Instruction**: *\"{inst['en']}\"* / `{inst.get('zh', '')}`")
+    lines.extend(
+        [
+            "",
+            "> **Attribution & Transparency Contract**: Closed-loop scores combine `0 ~ 100` milestone stage points with full-contract success rate, and automatically disclose each policy's accessed observation modalities (`sensor_only` vs `privileged_state`). Open-loop replay runs report `simulation_consistency_not_physical_accuracy`.",
+            "",
+            "## 1. Closed-Loop Policy Score & Execution Across Physics Backends",
+            "",
+            "| Backend | Status | Score (0-100) | Success Rate | Policy & Info Tier | Stage Points (seed 0) | Mean Step | Peak Pen. | Video / Diagnostic |",
+            "|---|---|---|---|---|---|---|---|---|",
+        ]
+    )
 
     for sim, rec in summary["closed_loop"].items():
         if rec["status"] != "ok":
             err_line = (rec.get("error") or "failed").strip().splitlines()[-1]
-            lines.append(f"| `{sim}` | **ERROR** | - | - | - | - | `{err_line[:140]}` |")
+            lines.append(
+                f"| `{sim}` | **ERROR** | - | - | - | - | - | - | `{err_line[:120]}` |"
+            )
             continue
+
         r = rec["receipt"]
         ev0 = rec["evaluation_env0"]
-        ok = bool(r["task_success"][0]) if r.get("task_success") else False
-        verdict = "**PASS**" if ok else f"**FAIL** (`{r['failure_reasons'][0]}`)"
+        mean_sc = rec.get("mean_score_0_100")
+        std_sc = rec.get("std_score_0_100")
+        sr = rec.get("success_rate")
+        n_ep = int(rec.get("episodes_evaluated", 1))
+
+        if mean_sc is None:
+            score_txt = f"`N/A` (`{ev0.get('failure_reason', 'incomplete')}`)"
+        elif n_ep > 1 and std_sc is not None:
+            score_txt = f"**`{mean_sc:.1f} ± {std_sc:.1f}`**"
+        else:
+            score_txt = f"**`{mean_sc:.1f} / 100`**"
+
+        if sr is None:
+            sr_txt = "-"
+        elif n_ep > 1:
+            sr_txt = f"**`{sr * 100:.1f}%`** (`{rec.get('success_count', 0)}/{n_ep}`)"
+        else:
+            ok = bool(sr >= 0.999)
+            sr_txt = "**PASS** (`100%`)" if ok else f"**FAIL** (`{ev0.get('failure_reason')}`)"
+
+        pol_info = r.get("policy") or {}
+        pol_name = pol_info.get("policy_name", "builtin")
+        info_tier = pol_info.get("information_tier", "privileged_state")
+        mods = ",".join(pol_info.get("accessed_modalities") or [])
+        pol_txt = f"`{pol_name}` (`{info_tier}`: `{mods}`)"
+
+        st_pts = ev0.get("stage_points") or {}
+        st_txt = (
+            ", ".join(f"{k}:{v:.0f}" for k, v in st_pts.items() if v > 0)
+            if any(v > 0 for v in st_pts.values())
+            else "0 pts"
+        )
+
         step_ms = _fmt_num(r.get("mean_step_time_ms"), scale=1.0, digits=3, unit=" ms")
         pen = _fmt_num(rec.get("peak_penetration_m"), scale=1000.0, digits=2, unit=" mm")
-        m_items = [
-            f"{k}={_fmt_num(v, digits=4)}" for k, v in (ev0.get("metrics") or {}).items()
-        ]
-        metrics_txt = ", ".join(m_items) if m_items else "-"
+
         vid_rel = (
             Path(r["video_path"]).resolve().relative_to(out_dir.resolve()).as_posix()
             if r.get("video_path") and Path(r["video_path"]).is_file()
@@ -115,9 +170,11 @@ def _render_comparison_markdown(summary: dict[str, Any], out_dir: Path) -> str:
         vid_txt = f"[preview.mp4]({vid_rel})" if vid_rel else "-"
         notes = r.get("physics_backend", {}).get("adapter_notes") or []
         if notes:
-            vid_txt = f"{vid_txt} ({notes[0].split(':')[0]})" if vid_txt != "-" else notes[0].split(":")[0]
+            short_note = notes[0].split(":")[0]
+            vid_txt = f"{vid_txt} ({short_note})" if vid_txt != "-" else short_note
+
         lines.append(
-            f"| `{sim}` | **OK** | {verdict} | `{step_ms}` | `{pen}` | `{metrics_txt}` | {vid_txt} |"
+            f"| `{sim}` | **OK** | {score_txt} | {sr_txt} | {pol_txt} | `{st_txt}` | `{step_ms}` | `{pen}` | {vid_txt} |"
         )
 
     if summary["open_loop_consistency"]:
@@ -152,27 +209,22 @@ def _render_comparison_markdown(summary: dict[str, Any], out_dir: Path) -> str:
     return "\n".join(lines)
 
 
-def run_task_eval_from_config(
+def _eval_single_task(
     cfg_dict: dict[str, Any],
     *,
+    task_id: str,
     config_path: Path,
-    python_map: dict[str, str] | None = None,
+    py_map: dict[str, str],
     report_only: bool = False,
 ) -> dict[str, Any]:
-    """Execute single-backend or multi-backend task evaluation from a resolved config dictionary."""
-    known_tasks = load_floating_registry()
-    task_id = str(cfg_dict["task"])
-    if task_id not in known_tasks:
-        raise ValueError(f"Unknown task {task_id!r}; expected one of {sorted(known_tasks)}")
     robot = str(cfg_dict.get("robot", "sharpa"))
-    if robot not in SUPPORTED_HANDS:
-        raise ValueError(f"Unknown robot {robot!r}; expected one of {SUPPORTED_HANDS}")
     kinematics = str(cfg_dict.get("kinematics", "mujoco_dls"))
-    if kinematics not in available_kinematics_backends():
-        raise ValueError(f"Unavailable kinematics {kinematics!r}")
     render_mode = str(cfg_dict.get("render_mode", "record"))
-    if render_mode not in SUPPORTED_RENDER_MODES:
-        raise ValueError(f"Unsupported render_mode {render_mode!r}; expected {SUPPORTED_RENDER_MODES}")
+    policy_uri = str(cfg_dict.get("policy") or "builtin")
+    enable_vision = bool(cfg_dict.get("enable_vision", False))
+    eval_mode = str(cfg_dict.get("eval_mode", "deterministic"))
+    if eval_mode not in SUPPORTED_EVAL_MODES:
+        raise ValueError(f"Unsupported eval_mode {eval_mode!r}; expected {SUPPORTED_EVAL_MODES}")
 
     raw_backends = list(cfg_dict.get("backends") or [])
     target_sims = [str(s) for s in raw_backends] if raw_backends else [str(cfg_dict.get("sim", "mujoco"))]
@@ -180,14 +232,21 @@ def run_task_eval_from_config(
         if s not in SUPPORTED_PHYSICS_BACKENDS:
             raise ValueError(f"Unsupported backend {s!r}; expected {SUPPORTED_PHYSICS_BACKENDS}")
 
-    py_map = _resolve_python_map(python_map)
     num_envs = max(2, int(cfg_dict.get("num_envs", 2)))
     warmup_steps = int(cfg_dict.get("warmup_steps", 8))
     steps = cfg_dict.get("steps")
     timeout_s = float(cfg_dict.get("job_timeout_s", 240.0))
 
-    # Interactive desktop viewer runs directly on a single backend
-    if render_mode == "interactive" and len(target_sims) == 1:
+    if eval_mode == "standard":
+        active_seeds = [int(x) for x in (cfg_dict.get("seeds") or [0, 1, 2, 3, 4])]
+        perturb_xy_m = float(cfg_dict.get("perturb_xy_m", 0.025))
+        perturb_yaw_rad = float(cfg_dict.get("perturb_yaw_rad", 0.20))
+    else:
+        active_seeds = [0]
+        perturb_xy_m = 0.0
+        perturb_yaw_rad = 0.0
+
+    if render_mode == "interactive" and len(target_sims) == 1 and eval_mode == "deterministic":
         sim = target_sims[0]
         py_exe = py_map.get(sim, sys.executable)
         cmd = [
@@ -213,8 +272,10 @@ def run_task_eval_from_config(
             raise SystemExit(ret)
         return {"mode": "interactive", "task": task_id, "sim": sim, "returncode": 0}
 
-    if render_mode == "interactive" and len(target_sims) > 1:
-        raise ValueError("render_mode='interactive' supports a single backend; use 'record' or 'none' for multi-backend comparison.")
+    if render_mode == "interactive":
+        raise ValueError(
+            "render_mode='interactive' supports single-backend deterministic mode; use 'record' or 'none' otherwise."
+        )
 
     base_out = Path(str(cfg_dict.get("output_dir", "runs/task_eval")))
     if not base_out.is_absolute():
@@ -236,60 +297,127 @@ def run_task_eval_from_config(
     closed_loop: dict[str, dict[str, Any]] = {}
     for sim in ordered_sims:
         py_exe = py_map.get(sim, sys.executable)
-        sim_out = out_dir / sim / "closed_loop"
-        rec_file = sim_out / "receipt.json"
-        eval_file = sim_out / "evaluation.json"
-        phys_file = sim_out / "physics.json"
-        if report_only and rec_file.is_file() and eval_file.is_file():
-            job: dict[str, Any] = {"status": "ok", "returncode": 0, "stderr_tail": "", "log_path": ""}
-        else:
-            cmd = [
-                py_exe,
-                str(REPO_ROOT / "scripts/dexhand/floating_benchmark.py"),
-                "run",
-                "--task",
-                task_id,
-                "--robot",
-                robot,
-                "--sim",
-                sim,
-                "--kinematics",
-                kinematics,
-                "--render-mode",
-                render_mode,
-                "--num-envs",
-                str(num_envs),
-                "--warmup-steps",
-                str(warmup_steps),
-                "--output",
-                str(sim_out),
-            ]
-            if steps is not None:
-                cmd.extend(["--steps", str(int(steps))])
-            job = run_isolated_job(
-                cmd,
-                log_path=log_dir / f"{sim}_closed_loop.log",
-                timeout_s=timeout_s,
-            )
-        if job["status"] == "ok" and rec_file.is_file() and eval_file.is_file():
-            closed_loop[sim] = {
-                "status": "ok",
-                "receipt": json.loads(rec_file.read_text(encoding="utf-8")),
-                "evaluation_env0": json.loads(eval_file.read_text(encoding="utf-8"))[0],
-                "peak_penetration_m": _extract_peak_penetration_m(phys_file),
-            }
-        else:
-            closed_loop[sim] = {
-                "status": job["status"],
-                "returncode": job["returncode"],
-                "error": job["stderr_tail"],
-                "log_path": job["log_path"],
-            }
+        seed_records: list[dict[str, Any]] = []
+        sim_failed: dict[str, Any] | None = None
+
+        for s_idx, seed_val in enumerate(active_seeds):
+            if eval_mode == "deterministic" and len(active_seeds) == 1:
+                sim_out = out_dir / sim / "closed_loop"
+                log_name = f"{sim}_closed_loop.log"
+            else:
+                sim_out = out_dir / sim / f"seed_{seed_val}"
+                log_name = f"{sim}_seed_{seed_val}.log"
+
+            ep_render = render_mode if s_idx == 0 else "none"
+            rec_file = sim_out / "receipt.json"
+            eval_file = sim_out / "evaluation.json"
+            phys_file = sim_out / "physics.json"
+
+            if report_only and rec_file.is_file() and eval_file.is_file():
+                job: dict[str, Any] = {"status": "ok", "returncode": 0, "stderr_tail": "", "log_path": ""}
+            else:
+                cmd = [
+                    py_exe,
+                    str(REPO_ROOT / "scripts/dexhand/floating_benchmark.py"),
+                    "run",
+                    "--task",
+                    task_id,
+                    "--robot",
+                    robot,
+                    "--sim",
+                    sim,
+                    "--kinematics",
+                    kinematics,
+                    "--render-mode",
+                    ep_render,
+                    "--num-envs",
+                    str(num_envs),
+                    "--warmup-steps",
+                    str(warmup_steps),
+                    "--policy",
+                    policy_uri,
+                    "--seed",
+                    str(seed_val),
+                    "--perturb-xy-m",
+                    str(perturb_xy_m),
+                    "--perturb-yaw-rad",
+                    str(perturb_yaw_rad),
+                    "--output",
+                    str(sim_out),
+                ]
+                if enable_vision:
+                    cmd.append("--enable-vision")
+                if steps is not None:
+                    cmd.extend(["--steps", str(int(steps))])
+                job = run_isolated_job(
+                    cmd,
+                    log_path=log_dir / log_name,
+                    timeout_s=timeout_s,
+                )
+
+            if job["status"] == "ok" and rec_file.is_file() and eval_file.is_file():
+                seed_records.append(
+                    {
+                        "seed": seed_val,
+                        "receipt": json.loads(rec_file.read_text(encoding="utf-8")),
+                        "evaluation_env0": json.loads(eval_file.read_text(encoding="utf-8"))[0],
+                        "peak_penetration_m": _extract_peak_penetration_m(phys_file),
+                    }
+                )
+            else:
+                sim_failed = {
+                    "status": job["status"],
+                    "returncode": job["returncode"],
+                    "error": job["stderr_tail"],
+                    "log_path": job["log_path"],
+                }
+                break
+
+        if sim_failed is not None or not seed_records:
+            closed_loop[sim] = sim_failed or {"status": "failed_exit", "error": "no episodes completed"}
+            continue
+
+        valid_scores = [
+            float(sr["evaluation_env0"]["score_0_100"])
+            for sr in seed_records
+            if sr["evaluation_env0"].get("score_0_100") is not None
+        ]
+        valid_succ = [
+            bool(sr["evaluation_env0"]["success"])
+            for sr in seed_records
+            if sr["evaluation_env0"].get("success") is not None
+        ]
+        mean_sc, std_sc = _mean_std(valid_scores)
+        succ_count = sum(1 for x in valid_succ if x)
+        succ_rate = round(succ_count / len(valid_succ), 4) if valid_succ else None
+        pens = [sr["peak_penetration_m"] for sr in seed_records if sr["peak_penetration_m"] is not None]
+
+        closed_loop[sim] = {
+            "status": "ok",
+            "episodes_evaluated": len(seed_records),
+            "mean_score_0_100": mean_sc,
+            "std_score_0_100": std_sc,
+            "success_count": succ_count,
+            "success_rate": succ_rate,
+            "peak_penetration_m": max(pens) if pens else None,
+            "receipt": seed_records[0]["receipt"],
+            "evaluation_env0": seed_records[0]["evaluation_env0"],
+            "per_seed": [
+                {
+                    "seed": sr["seed"],
+                    "score_0_100": sr["evaluation_env0"].get("score_0_100"),
+                    "success": sr["evaluation_env0"].get("success"),
+                    "failure_reason": sr["evaluation_env0"].get("failure_reason"),
+                }
+                for sr in seed_records
+            ],
+        }
 
     open_loop_consistency: list[dict[str, Any]] = []
-    replay_enabled = bool(cfg_dict.get("replay_reference_actions", True))
-    ref_actions = out_dir / ref_sim / "closed_loop" / "actions.json"
-    ref_traj = out_dir / ref_sim / "closed_loop" / "trajectory.json"
+    replay_enabled = bool(cfg_dict.get("replay_reference_actions", True)) and eval_mode == "deterministic"
+    ref_dir = out_dir / ref_sim / "closed_loop"
+    ref_actions = ref_dir / "actions.json"
+    ref_traj = ref_dir / "trajectory.json"
     if replay_enabled and len(ordered_sims) > 1 and ref_actions.is_file() and ref_traj.is_file():
         for sim in ordered_sims:
             if sim == ref_sim:
@@ -350,8 +478,13 @@ def run_task_eval_from_config(
         "task": task_id,
         "task_name": contract.get("zh_name") or contract.get("name") or bench_spec.get("name", task_id),
         "category": contract.get("category") or bench_spec.get("category", ""),
+        "suite_tier": spec.get("suite_tier", "core"),
+        "instruction": get_task_instruction(task_id),
         "robot": robot,
         "kinematics": kinematics,
+        "policy": policy_uri,
+        "eval_mode": eval_mode,
+        "seeds": active_seeds,
         "backends": ordered_sims,
         "reference_backend": ref_sim,
         "render_mode": render_mode,
@@ -367,6 +500,68 @@ def run_task_eval_from_config(
     summary["report_markdown"] = str(md_path)
     summary["summary_json"] = str(summary_path)
     return summary
+
+
+def run_task_eval_from_config(
+    cfg_dict: dict[str, Any],
+    *,
+    config_path: Path,
+    python_map: dict[str, str] | None = None,
+    report_only: bool = False,
+) -> dict[str, Any]:
+    """Execute single-task or suite-tier evaluation across backends and seeds."""
+    known_tasks = load_floating_registry()
+    robot = str(cfg_dict.get("robot", "sharpa"))
+    if robot not in SUPPORTED_HANDS:
+        raise ValueError(f"Unknown robot {robot!r}; expected one of {SUPPORTED_HANDS}")
+    kinematics = str(cfg_dict.get("kinematics", "mujoco_dls"))
+    if kinematics not in available_kinematics_backends():
+        raise ValueError(f"Unavailable kinematics {kinematics!r}")
+    render_mode = str(cfg_dict.get("render_mode", "record"))
+    if render_mode not in SUPPORTED_RENDER_MODES:
+        raise ValueError(f"Unsupported render_mode {render_mode!r}; expected {SUPPORTED_RENDER_MODES}")
+
+    py_map = _resolve_python_map(python_map)
+    suite_tier = cfg_dict.get("suite_tier")
+
+    if suite_tier:
+        task_list = list_tasks_by_suite_tier(str(suite_tier))
+        per_task: dict[str, Any] = {}
+        for tid in task_list:
+            per_task[tid] = _eval_single_task(
+                cfg_dict,
+                task_id=tid,
+                config_path=config_path,
+                py_map=py_map,
+                report_only=report_only,
+            )
+        base_out = Path(str(cfg_dict.get("output_dir", "runs/task_eval")))
+        if not base_out.is_absolute():
+            base_out = REPO_ROOT / base_out
+        base_out.mkdir(parents=True, exist_ok=True)
+        suite_summary = {
+            "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+            "suite_tier": str(suite_tier),
+            "task_count": len(task_list),
+            "policy": str(cfg_dict.get("policy") or "builtin"),
+            "eval_mode": str(cfg_dict.get("eval_mode", "deterministic")),
+            "tasks": per_task,
+        }
+        lb_json = base_out / f"suite_{suite_tier}_summary.json"
+        lb_json.write_text(json.dumps(suite_summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        suite_summary["summary_json"] = str(lb_json)
+        return suite_summary
+
+    task_id = str(cfg_dict["task"])
+    if task_id not in known_tasks:
+        raise ValueError(f"Unknown task {task_id!r}; expected one of {sorted(known_tasks)}")
+    return _eval_single_task(
+        cfg_dict,
+        task_id=task_id,
+        config_path=config_path,
+        py_map=py_map,
+        report_only=report_only,
+    )
 
 
 def main() -> int:
@@ -393,7 +588,7 @@ def main() -> int:
     parser.add_argument(
         "overrides",
         nargs="*",
-        help="Optional key=value overrides (e.g. task=G01 sim=mjwarp backends=[mujoco,motrix,mjwarp])",
+        help="Optional key=value overrides (e.g. policy=module:Class eval_mode=standard backends=[mujoco,mjwarp,newton])",
     )
     args = parser.parse_args()
 
@@ -415,9 +610,11 @@ def main() -> int:
     print(
         json.dumps(
             {
-                "task": res.get("task"),
-                "backends": res.get("backends", [res.get("sim")]),
-                "output_dir": res.get("output_dir"),
+                "task": res.get("task", res.get("suite_tier")),
+                "policy": res.get("policy"),
+                "eval_mode": res.get("eval_mode"),
+                "backends": res.get("backends"),
+                "output_dir": res.get("output_dir", res.get("summary_json")),
                 "report_markdown": res.get("report_markdown"),
             },
             indent=2,

@@ -187,6 +187,7 @@ def run_record_playback(
     num_steps: int,
     camera: dict[str, Any] | None = None,
     render_spacing: float = 0.8,
+    pre_recorded_states: list[np.ndarray] | None = None,
 ) -> str:
     """Record offscreen MP4 uniformly across all physics backends via ``unisim.visualization.render_many``."""
     from importlib.util import find_spec
@@ -206,13 +207,16 @@ def run_record_playback(
             return val.detach().cpu().numpy().copy()
         return np.asarray(val).copy()
 
-    state_list: list[np.ndarray] = []
-    with torch.inference_mode():
-        session.reset()
-        state_list.append(_snap_np(session.physics_state()))
-        for _ in range(int(num_steps)):
-            session.advance(always_step)
+    if pre_recorded_states is not None:
+        state_list = list(pre_recorded_states)
+    else:
+        state_list = []
+        with torch.inference_mode():
+            session.reset()
             state_list.append(_snap_np(session.physics_state()))
+            for _ in range(int(num_steps)):
+                session.advance(always_step)
+                state_list.append(_snap_np(session.physics_state()))
 
     model_file = str(
         env.cfg.scene.model_file

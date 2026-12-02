@@ -1,24 +1,44 @@
-# Single-config task launcher and multi-backend evaluator for unilab.tasks.dexhand.
+# Single-config task & Policy evaluator across multiple physics backends for unilab.tasks.dexhand.
 #
 # Usage examples (from /home/jason77/UniLab):
-#   1) Run with this config file directly:
+#   1) Run single task with default baseline policy:
 #      dexhand_main/bin/python scripts/dexhand/eval_task.py
-#   2) Switch physics backend or open interactive viewer via CLI overrides:
-#      dexhand_main/bin/python scripts/dexhand/eval_task.py sim=mjwarp render_mode=interactive
-#   3) Compare multiple physics backends head-to-head on the same task:
-#      dexhand_main/bin/python scripts/dexhand/eval_task.py backends=[mujoco,motrix,mjwarp,mtxwarp,newton]
+#   2) Evaluate a custom Python DexPolicy or external HTTP policy server across engines:
+#      dexhand_main/bin/python scripts/dexhand/eval_task.py \
+#        policy=scripts.dexhand.example_policies:AdaptiveChunkedGraspPolicy \
+#        'backends=[mujoco,mjwarp,newton]'
+#      dexhand_main/bin/python scripts/dexhand/eval_task.py policy=http://127.0.0.1:8765
+#   3) Multi-seed anti-memorization Policy evaluation (tabletop XY + yaw perturbations):
+#      dexhand_main/bin/python scripts/dexhand/eval_task.py \
+#        policy=scripts.dexhand.example_policies:AdaptiveChunkedGraspPolicy \
+#        eval_mode=standard
 
 task: G01
+suite_tier: null          # Optional: core (12 tasks) | challenge (9 tasks) | all
+
 robot: sharpa
 kinematics: mujoco_dls
 
-# Single-backend target (used when `backends` is empty).
-sim: mujoco
+# Policy target:
+# - builtin: built-in phase/IK controller
+# - <module_or_file.py>:<ClassName>: in-process DexPolicy subclass
+# - http://127.0.0.1:8765: external HTTP policy server (zero venv conflict)
+policy: builtin
+enable_vision: false      # Set true to render global_rgb + wrist_rgb into obs['vision']
 
-# Optional list of backends for head-to-head comparison; leave [] for single-backend run.
-backends: []
+# Physics backend selection:
+sim: mujoco
+backends: []              # Set e.g. [mujoco,motrix,mjwarp,mtxwarp,newton] for multi-backend comparison
 reference_backend: mujoco
 replay_reference_actions: true
+
+# Evaluation protocol:
+# - deterministic: 1 episode at canonical seed=0 layout (for head-to-head physics engine comparison)
+# - standard: multi-seed tabletop pose perturbations (for anti-memorization Policy scoring)
+eval_mode: deterministic
+seeds: [0, 1, 2, 3, 4]
+perturb_xy_m: 0.025
+perturb_yaw_rad: 0.20
 
 # Rendering & rollout settings: interactive | record | none
 render_mode: record

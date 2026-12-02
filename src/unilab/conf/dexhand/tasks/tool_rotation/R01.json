@@ -144,10 +144,22 @@
     "stages": [
       {
         "name": "engaged",
+        "eval_at": "ever",
+        "weight": 30.0,
         "rule": {
           "signal": "wrench_engaged",
           "op": "eq",
           "value": true
+        }
+      },
+      {
+        "name": "nut_rotated_30deg",
+        "eval_at": "ever",
+        "weight": 30.0,
+        "rule": {
+          "signal": "nut_rotation_rad",
+          "op": "ge",
+          "value": 0.5235987756
         }
       }
     ],
@@ -189,6 +201,15 @@
       "threshold_calibration": "pending",
       "remaining_source_semantics": "无已核实的可复用紧固任务；扳手源自搬运任务，螺母和紧固过程仍是自拟诊断"
     },
-    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败"
+    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败",
+    "instruction": {
+      "en": "Engage the wrench jaws onto the nut and rotate the nut at least 60 degrees (1.05 rad), holding for 0.5 s.",
+      "zh": "用扳手卡口套合螺母并将螺母旋紧至少 60 度（1.05 rad）保持 0.5 秒。"
+    }
+  },
+  "suite_tier": "challenge",
+  "instruction": {
+    "en": "Engage the wrench jaws onto the nut and rotate the nut at least 60 degrees (1.05 rad), holding for 0.5 s.",
+    "zh": "用扳手卡口套合螺母并将螺母旋紧至少 60 度（1.05 rad）保持 0.5 秒。"
   }
 }

@@ -11,6 +11,7 @@ from unilab.tasks.dexhand.contracts import validate_spec
 
 SUPPORTED_HANDS: tuple[str, ...] = ("wuji", "allegro", "sharpa")
 SUPPORTED_MODES: tuple[str, ...] = ("single_right", "single_left", "bimanual")
+SUPPORTED_SUITE_TIERS: tuple[str, ...] = ("core", "challenge")
 
 FLOATING_REGISTRY_PATH: Path = DEXHAND_CONF_ROOT / "floating_tasks.json"
 ACCURACY_PROFILE_PATH: Path = DEXHAND_CONF_ROOT / "accuracy_microbenchmarks.json"
@@ -73,6 +74,26 @@ def get_floating_task_spec(task_id: str) -> tuple[dict[str, Any], dict[str, Any]
     return spec, contract
 
 
+def list_tasks_by_suite_tier(suite_tier: str = "all") -> list[str]:
+    """Return sorted task IDs filtered by ``suite_tier`` (``'all'``, ``'core'``, or ``'challenge'``)."""
+    tasks = load_floating_registry()
+    if suite_tier == "all":
+        return sorted(tasks)
+    if suite_tier not in SUPPORTED_SUITE_TIERS:
+        raise ValueError(f"Unknown suite_tier {suite_tier!r}; expected 'all' or {SUPPORTED_SUITE_TIERS}")
+    return sorted(tid for tid, tspec in tasks.items() if tspec.get("suite_tier", "core") == suite_tier)
+
+
+def get_task_instruction(task_id: str) -> dict[str, str]:
+    """Return bilingual natural-language instructions ``{'en': ..., 'zh': ...}`` for ``task_id``."""
+    _spec, contract = get_floating_task_spec(task_id)
+    inst = contract.get("instruction") or contract.get("benchmark", {}).get("instruction")
+    if isinstance(inst, dict) and "en" in inst and "zh" in inst:
+        return {"en": str(inst["en"]), "zh": str(inst["zh"])}
+    fallback = str(contract.get("name", task_id))
+    return {"en": fallback, "zh": fallback}
+
+
 def load_accuracy_profiles() -> dict[str, dict[str, Any]]:
     raw = json.loads(ACCURACY_PROFILE_PATH.read_text(encoding="utf-8"))
     return dict(raw["benchmarks"])
@@ -90,7 +111,10 @@ __all__ = [
     "FLOATING_REGISTRY_PATH",
     "SUPPORTED_HANDS",
     "SUPPORTED_MODES",
+    "SUPPORTED_SUITE_TIERS",
     "get_floating_task_spec",
+    "get_task_instruction",
+    "list_tasks_by_suite_tier",
     "load_accuracy_profiles",
     "load_eval_suite_config",
     "load_floating_registry",

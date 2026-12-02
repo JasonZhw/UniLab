@@ -178,7 +178,28 @@
     "failures": [],
     "stages": [
       {
+        "name": "charger_aligned",
+        "eval_at": "ever",
+        "weight": 30.0,
+        "rule": {
+          "all": [
+            {
+              "signal": "charger_inside",
+              "op": "eq",
+              "value": true
+            },
+            {
+              "signal": "charger_upright_deg",
+              "op": "lt",
+              "value": 20
+            }
+          ]
+        }
+      },
+      {
         "name": "charger_placed",
+        "eval_at": "final",
+        "weight": 45.0,
         "rule": {
           "all": [
             {
@@ -247,6 +268,15 @@
       "scene_launch_ready": false,
       "threshold_calibration": "source predicate parameters retained; adapter parity pending"
     },
-    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败"
+    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败",
+    "instruction": {
+      "en": "Align and plug the charger vertically into the socket to depth > 1.5 cm, then release and return hands home.",
+      "zh": "对准插座将充电器垂直插入深度超过 1.5 cm，完成后释放回位。"
+    }
+  },
+  "suite_tier": "challenge",
+  "instruction": {
+    "en": "Align and plug the charger vertically into the socket to depth > 1.5 cm, then release and return hands home.",
+    "zh": "对准插座将充电器垂直插入深度超过 1.5 cm，完成后释放回位。"
   }
 }

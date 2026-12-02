@@ -150,7 +150,29 @@
     "failures": [],
     "stages": [
       {
+        "name": "puck_pushed_toward_goal",
+        "eval_at": "ever",
+        "weight": 30.0,
+        "rule": {
+          "signal": "position_error_m",
+          "op": "lt",
+          "value": 0.15
+        }
+      },
+      {
+        "name": "puck_near_goal",
+        "eval_at": "final",
+        "weight": 30.0,
+        "rule": {
+          "signal": "position_error_m",
+          "op": "lt",
+          "value": 0.09
+        }
+      },
+      {
         "name": "terminal_condition",
+        "eval_at": "final",
+        "weight": 40.0,
         "rule": {
           "signal": "position_error_m",
           "op": "lt",
@@ -190,6 +212,15 @@
       "scene_launch_ready": false,
       "threshold_calibration": "source predicate parameters retained; adapter parity pending"
     },
-    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败"
+    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败",
+    "instruction": {
+      "en": "Strike or push the sliding puck across the table so it comes to rest within 5 cm of the goal marker.",
+      "zh": "推滑桌面冰球使其滑行停在目标点 5 cm 范围内。"
+    }
+  },
+  "suite_tier": "core",
+  "instruction": {
+    "en": "Strike or push the sliding puck across the table so it comes to rest within 5 cm of the goal marker.",
+    "zh": "推滑桌面冰球使其滑行停在目标点 5 cm 范围内。"
   }
 }

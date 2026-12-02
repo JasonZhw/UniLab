@@ -102,6 +102,7 @@ def validate_spec(spec: Any) -> list[str]:
             errors.append(f"{section} must be a list")
             continue
         names: set[str] = set()
+        stage_weight_sum = 0.0
         for item in items:
             if (
                 not isinstance(item, dict)
@@ -114,12 +115,22 @@ def validate_spec(spec: Any) -> list[str]:
             names.add(item["name"])
             if section != "metrics":
                 rule_check(item.get("rule"))
+                if section == "stages":
+                    if "eval_at" in item and item["eval_at"] not in ("final", "ever"):
+                        errors.append(f"stages.{item['name']}: eval_at must be 'final' or 'ever'")
+                    if "weight" in item:
+                        if not finite_number(item["weight"]) or item["weight"] < 0 or item["weight"] > 100:
+                            errors.append(f"stages.{item['name']}: weight must be in [0, 100]")
+                        else:
+                            stage_weight_sum += float(item["weight"])
             elif (
                 not isinstance(item.get("signal"), str)
                 or item["signal"] not in signals
                 or item.get("reduce") not in ("final", "min", "max")
             ):
                 errors.append("invalid metric signal or reduction")
+        if section == "stages" and stage_weight_sum > 100.0 + 1e-6:
+            errors.append("stages total weight cannot exceed 100")
     episode = spec.get("episode", {})
     for key in ("timeout_s", "max_sample_gap_s"):
         if not isinstance(episode, dict) or not finite_number(episode.get(key)) or episode[key] <= 0:
@@ -252,26 +263,70 @@ def evaluate(task_id: str, spec: dict[str, Any], trace: dict[str, Any]) -> dict[
         else:
             value = (min if metric["reduce"] == "min" else max)(values_list)
         metrics[metric["name"]] = value
-    stages = {
-        stage["name"]: check_rule(stage["rule"], frames[-1]["signals"]) for stage in spec["stages"]
-    }
+    stages: dict[str, bool | None] = {}
+    for stage in spec["stages"]:
+        eval_at = stage.get("eval_at", "final")
+        if eval_at == "ever":
+            frame_checks = [check_rule(stage["rule"], f["signals"]) for f in frames]
+            if True in frame_checks:
+                stages[stage["name"]] = True
+            elif None in frame_checks:
+                stages[stage["name"]] = None
+            else:
+                stages[stage["name"]] = False
+        else:
+            stages[stage["name"]] = check_rule(stage["rule"], frames[-1]["signals"])
+
+    stage_fraction = (
+        sum(v is True for v in stages.values()) / len(stages)
+        if stages and all(v is not None for v in stages.values())
+        else None
+    )
+
+    score_0_100: float | None = None
+    stage_points: dict[str, float] = {}
+    if success is not None and (not stages or stage_fraction is not None):
+        has_weights = any("weight" in s for s in spec["stages"])
+        if has_weights:
+            total_stage_w = sum(float(s.get("weight", 0.0)) for s in spec["stages"])
+            bonus = max(0.0, 100.0 - total_stage_w)
+            earned = 0.0
+            for s in spec["stages"]:
+                w = float(s.get("weight", 0.0))
+                pts = w if stages[s["name"]] is True else 0.0
+                stage_points[s["name"]] = round(pts, 2)
+                earned += pts
+            if success is True:
+                stage_points["full_contract_bonus"] = round(bonus, 2)
+                earned += bonus
+            else:
+                stage_points["full_contract_bonus"] = 0.0
+            score_0_100 = round(min(100.0, max(0.0, earned)), 2)
+        else:
+            if stages and stage_fraction is not None:
+                per_w = 70.0 / len(stages)
+                for s in spec["stages"]:
+                    stage_points[s["name"]] = round(per_w if stages[s["name"]] is True else 0.0, 2)
+                stage_points["full_contract_bonus"] = 30.0 if success is True else 0.0
+                score_0_100 = round(70.0 * stage_fraction + (30.0 if success is True else 0.0), 2)
+            else:
+                score_0_100 = 100.0 if success is True else 0.0
+
     return {
         "task_id": task_id,
         "protocol_version": spec["protocol_version"],
         "input_kind": trace["kind"],
         "evaluation_scope": "declared_observations_only",
         "success": success,
+        "score_0_100": score_0_100,
+        "stage_points": stage_points,
         "completion_time_s": completion if success is True else None,
         "failure_reason": reason,
         "first_failure_time_s": failure_time,
         "missing_signals": sorted(missing),
         "metrics": metrics,
         "terminal_stages": stages,
-        "terminal_stage_fraction": (
-            sum(v is True for v in stages.values()) / len(stages)
-            if stages and all(v is not None for v in stages.values())
-            else None
-        ),
+        "terminal_stage_fraction": stage_fraction,
         "official_source_score": None,
         "note": "Draft protocol result; synthetic input is not a robot result. Stage fraction is not a source benchmark score.",
     }

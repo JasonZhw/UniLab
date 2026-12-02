@@ -255,6 +255,8 @@
     "stages": [
       {
         "name": "tube0_placed",
+        "eval_at": "final",
+        "weight": 25.0,
         "rule": {
           "all": [
             {
@@ -277,6 +279,8 @@
       },
       {
         "name": "tube1_placed",
+        "eval_at": "final",
+        "weight": 25.0,
         "rule": {
           "all": [
             {
@@ -299,6 +303,8 @@
       },
       {
         "name": "tube2_placed",
+        "eval_at": "final",
+        "weight": 25.0,
         "rule": {
           "all": [
             {
@@ -397,6 +403,15 @@
       "scene_launch_ready": false,
       "threshold_calibration": "source predicate parameters retained; adapter parity pending"
     },
-    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败"
+    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败",
+    "instruction": {
+      "en": "Use both hands to insert all three test tubes upright into the tube rack slots and return both hands near home.",
+      "zh": "双手协同将三根试管依次垂直插入管架孔位，完成后双手释放回位。"
+    }
+  },
+  "suite_tier": "challenge",
+  "instruction": {
+    "en": "Use both hands to insert all three test tubes upright into the tube rack slots and return both hands near home.",
+    "zh": "双手协同将三根试管依次垂直插入管架孔位，完成后双手释放回位。"
   }
 }

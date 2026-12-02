@@ -10,11 +10,11 @@
 
 | 路径 | 角色定位 | 核心文件与职责 |
 | :--- | :--- | :--- |
-| `src/unilab/tasks/dexhand/` | **热路径一等任务包（纯 PyTorch）** | `mdp_terms.py`（设备驻留观测、指标与多实体 Reset）、`contracts.py`（79 路物理信号规则与阶段评估器）、`insert_geometry.py`（纯张量 OBB 插孔几何检测）、`registry.py`（21+ 任务注册表）、`asset_hub.py`（混合三级资产定位器） |
-| `src/unilab/conf/dexhand/` | **配置与契约层（YAML / JSON）** | `task_eval.yaml`（单配置文件任务启动与多后端对比入口）、`floating_hand_env.yaml`（`ManagerBasedRLEnvCfg` 环境模板）、`floating_tasks.json` & `tasks/<cat>/<ID>.json`（21 任务物理参数与成功判据）、`accuracy_microbenchmarks.json`（5 项闭式解析微基准）、`eval_suite.json`（全量矩阵预设） |
+| `src/unilab/tasks/dexhand/` | **热路径一等任务包（纯 PyTorch）** | `policy_protocol.py`（`DexPolicy` 标准策略接口、Action Chunking 声明与观测模态透明追踪）、`mdp_terms.py`（设备驻留观测、指标与多实体 Reset）、`contracts.py`（79 路信号与 `0 ~ 100` 百分制阶段评分器）、`insert_geometry.py`（纯张量 OBB 插孔几何）、`registry.py`（`core` 12 + `challenge` 9 任务注册表）、`asset_hub.py`（三级资产定位） |
+| `src/unilab/conf/dexhand/` | **配置与契约层（YAML / JSON）** | `task_eval.yaml`（单配置文件 Policy 评测与多物理后端切换入口）、`floating_hand_env.yaml`（`ManagerBasedRLEnvCfg` 模板）、`floating_tasks.json` & `tasks/<cat>/<ID>.json`（21 任务物理参数、双语指令与 `0 ~ 100` 里程碑权重）、`accuracy_microbenchmarks.json`（5 项闭式解析微基准）、`eval_suite.json`（全量矩阵预设） |
 | `src/unilab/assets/dexhand/` | **精简核心模型资产** | 收录 3 款悬浮灵巧手与 21 任务必需 MJCF / STL / SHA-256 清单（已在 `pyproject.toml` `source-exclude` 中隔离出 wheel 包）；支持 `DEXHAND_ASSETS_PATH` 本地覆盖与 HuggingFace Hub 按需拉取 |
-| `scripts/dexhand/` | **冷路径构建、IK 与评测编排层** | `floating_hand.py` & `floating_scenes.py`（6-DoF 悬浮腕场景合成）、`kinematics.py`（多后端逆运动学）、`physics_backend.py`（10 引擎统一适配与能力探针）、`native_playback.py` & `play_task.py`（桌面交互查看器与跨后端 EGL 录屏）、`eval_task.py`（单配置多后端任务对比）、`eval_suite.py` & `eval_report.py`（四维全量评测与诊断报告） |
-| `tests/dexhand/` | **自动化回归单测** | `test_dexhand_suite.py`（覆盖资产校验、79 信号非空接线、10 引擎探针、任务动态注册与报告归因守卫） |
+| `scripts/dexhand/` | **冷路径构建、Policy 服务与评测层** | `policy_runtime.py`（全模态 `obs_dict` 构造、双视角同源 EGL 相机、Action Chunking 执行器与零依赖本地 HTTP 策略服务）、`example_policies.py`（参考策略示例）、`floating_hand.py` & `floating_scenes.py`（6-DoF 悬浮腕合成与多随机种子微扰）、`kinematics.py`（逆运动学）、`physics_backend.py`（10 引擎适配与多物体便携拆分）、`eval_task.py`（Policy 评分与多后端对比）、`eval_suite.py` & `eval_report.py`（四维引擎评测） |
+| `tests/dexhand/` | **自动化回归单测** | `test_dexhand_suite.py`（覆盖百分制分段打分、Python/HTTP 双模策略接入、视觉模态贴标、多随机种子微扰与 10 引擎探针） |
 
 ---
 
@@ -26,13 +26,10 @@
 - **`wuji`**：Wuji Hand 2.2（`6` 悬浮腕 + `20` 手指自由度 = `26 DoF`）
 - **`allegro`**：Allegro Hand v4（`6` 悬浮腕 + `16` 手指自由度 = `22 DoF`）
 
-### 2.2 六大类 21 个灵巧操作任务
-- **抓举类 (`G01`–`G06`)**：苹果、瓶身、小电池、螺丝刀柄、平底锅柄、捏苹果梗提起
-- **手内重定向 (`H01`–`H03`)**：方块偏航旋转、长笔滚转、蛋形刚体多轴重定向
-- **精密装配 (`I01`–`I03`)**：双手三试管插架、充电器插合、钥匙交接插入旋转
-- **多阶段转运 (`M01`–`M03`)**：物体装箱、工具归位、双手积木堆叠
-- **非抓持推滑 (`P01`–`P03`)**：推 T 形块、桌面圆盘推滑打靶、双手清扫入簸箕
-- **铰接工具操作 (`R01`–`R03`)**：扳手拧螺母、旋转水龙头、压把解锁开门
+### 2.2 两档分级 21 个灵巧操作任务（`0 ~ 100` 百分制阶段评分 + 通关率）
+所有任务均内置中英双语自然语言指令（`instruction`）与里程碑阶段权重（如接触建联 → 初步抬升/对准 → 到位稳定保持满 `100` 分），按复杂度分为两档：
+- **Core 核心集（12 个单物体/单机构任务）**：`G01–G06`（抓举苹果/瓶身/电池/螺丝刀柄/平底锅柄/细苹果梗）、`H01–H03`（锁腕方块/长笔/蛋形刚体重定向）、`P02`（推滑圆盘打靶）、`R02`（旋拧水龙头）、`R03`（压把开门）
+- **Challenge 进阶集（9 个复杂/双手长时序任务）**：`I01–I03`（双手三试管插架/插充电器/钥匙插旋）、`M01–M03`（四物装箱/四工具归位/三积木堆叠）、`P01`（推 T 块）、`P03`（双手扫积木入簸箕）、`R01`（扳手拧螺母）
 
 ---
 
@@ -47,30 +44,47 @@
 
 ---
 
-## 4. 启动方式与评测命令
+## 4. 外部 Policy 接入与多后端评测指南
 
-以下命令均在仓库根目录 `/home/jason77/UniLab` 下执行（可先 `source dexhand_main/bin/activate`，或直接用 `dexhand_main/bin/python` 调用）：
+### 4.1 两种外部 Policy 接入方式（支持 Action Chunking 与跨环境零冲突）
 
-### 4.1 通过单一配置文件启动任务并切换多后端对比（推荐日常使用）
+被测策略只需继承 `unilab.tasks.dexhand.DexPolicy`，声明 `PolicySpec(name, action_mode='joint_pos'|'delta_joint_pos', chunk_size, action_horizon, enable_vision)` 并实现 `reset(...)` 与 `act(obs)`。每步传入的 `obs` 标准字典备齐五大模态（框架自动追踪被测策略实际读取的键，并在成绩单上透明标注 `sensor_only` 或 `privileged_state`）：
+- `obs["proprio"]`：关节角 `joint_pos`、角速度 `joint_vel`、掌心位置、上一步动作
+- `obs["vision"]`：按需开启（`enable_vision=true`）同源 EGL 双视角相机 `global_rgb` 与 `wrist_rgb`（跨所有物理后端画风 100% 一致）
+- `obs["contact"]`：`hand_contact` 与五指指尖到目标物距离
+- `obs["language"]`：中英双语自然语言指令 `{"en": ..., "zh": ...}`
+- `obs["object_state"]`：受追踪刚体 13D 真值位姿/速度与机构关节角
+
+```bash
+# 方式 A：直接传入本地 Python 策略类（支持跨物理引擎横评）
+dexhand_main/bin/python scripts/dexhand/eval_task.py \
+  policy=scripts.dexhand.example_policies:AdaptiveChunkedGraspPolicy \
+  'backends=[mujoco,mjwarp,newton]'
+
+# 方式 B：在模型自有虚拟环境中启动本地 HTTP 策略服务（零依赖冲突通跑全部引擎）
+dexhand_main/bin/python scripts/dexhand/policy_runtime.py serve \
+  --policy scripts.dexhand.example_policies:AdaptiveChunkedGraspPolicy --port 8765
+# 另一终端发起多随机种子防背板评测（eval_mode=standard，桌面位置/偏航微扰）：
+dexhand_main/bin/python scripts/dexhand/eval_task.py \
+  policy=http://127.0.0.1:8765 eval_mode=standard 'seeds=[0,1,2,3,4]' 'backends=[mujoco,mjwarp,newton]'
+```
+
+### 4.2 单配置文件日常启动与多后端对比
 
 默认配置文件位于 `src/unilab/conf/dexhand/task_eval.yaml`，既可直接修改 YAML 字段，也可在命令行传入 `key=value` 覆盖：
 
 ```bash
-# 1. 按配置文件默认参数运行单任务并录制 MP4（默认 G01 + sharpa + mujoco）
-dexhand_main/bin/python scripts/dexhand/eval_task.py
-
-# 2. 一键切换物理后端或打开桌面原生交互窗口（空格暂停、N 单步、R 重置、+/- 倍速）
+# 1. 桌面原生交互窗口查看任务（空格暂停、N 单步、R 重置、+/- 倍速）
 dexhand_main/bin/python scripts/dexhand/eval_task.py sim=mjwarp render_mode=interactive
-dexhand_main/bin/python scripts/dexhand/eval_task.py sim=newton render_mode=record
 
-# 3. 同一任务一键横向对比多个物理后端（同时执行闭环控制 + 参考动作带开环一致性回放 + 同视角视频生成）
+# 2. 固定初态（eval_mode=deterministic）横向对比多个物理后端并生成同视角视频与轨迹一致性报告
 dexhand_main/bin/python scripts/dexhand/eval_task.py \
-  task=G01 robot=sharpa backends=[mujoco,motrix,mjwarp,mtxwarp,newton] render_mode=record
+  task=G01 robot=sharpa 'backends=[mujoco,motrix,mjwarp,mtxwarp,newton]' render_mode=record
 ```
 
 运行完成后，对比报告与各后端视频自动输出至 `runs/task_eval/<task>_<robot>/comparison_report.md`。
 
-### 4.2 四维度全量引擎评测套件
+### 4.3 四维度全量引擎评测套件
 
 面向引擎研发迭代，支持对全部已接入后端执行 **物理准确性、数值稳定性、并发吞吐性能、21 任务表现** 四维度子进程隔离评测，并生成自包含交互式网页 `report.html` 与 `report.md`：
 
@@ -89,7 +103,7 @@ dexhand_main/bin/python scripts/dexhand/stability_suite.py --sim mujoco --tasks 
 dexhand_main/bin/python scripts/dexhand/throughput_suite.py --sim mjwarp --num-envs 1,16,64,256,512 --output runs/tp_mjwarp
 ```
 
-### 4.3 运行单测与边界守卫
+### 4.4 运行单测与边界守卫
 
 ```bash
 dexhand_main/bin/python -m pytest \

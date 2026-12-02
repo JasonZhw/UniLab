@@ -150,7 +150,29 @@
     "failures": [],
     "stages": [
       {
+        "name": "door_ajar_20deg",
+        "eval_at": "ever",
+        "weight": 30.0,
+        "rule": {
+          "signal": "door_hinge_rad",
+          "op": "ge",
+          "value": 0.35
+        }
+      },
+      {
+        "name": "door_half_open",
+        "eval_at": "final",
+        "weight": 30.0,
+        "rule": {
+          "signal": "door_hinge_rad",
+          "op": "ge",
+          "value": 0.85
+        }
+      },
+      {
         "name": "terminal_condition",
+        "eval_at": "final",
+        "weight": 40.0,
         "rule": {
           "signal": "door_hinge_rad",
           "op": "ge",
@@ -190,6 +212,15 @@
       "scene_launch_ready": false,
       "threshold_calibration": "source predicate parameters retained; adapter parity pending"
     },
-    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败"
+    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败",
+    "instruction": {
+      "en": "Depress the door latch to unlatch and swing the door open past 1.35 rad.",
+      "zh": "下压解锁门把手并将门推开超过 1.35 rad。"
+    }
+  },
+  "suite_tier": "core",
+  "instruction": {
+    "en": "Depress the door latch to unlatch and swing the door open past 1.35 rad.",
+    "zh": "下压解锁门把手并将门推开超过 1.35 rad。"
   }
 }

@@ -165,7 +165,29 @@
     "failures": [],
     "stages": [
       {
+        "name": "pen_retained_in_hand",
+        "eval_at": "final",
+        "weight": 30.0,
+        "rule": {
+          "signal": "position_error_m",
+          "op": "lt",
+          "value": 0.075
+        }
+      },
+      {
+        "name": "axis_partially_aligned",
+        "eval_at": "ever",
+        "weight": 30.0,
+        "rule": {
+          "signal": "axis_dot",
+          "op": "gt",
+          "value": 0.85
+        }
+      },
+      {
         "name": "terminal_condition",
+        "eval_at": "final",
+        "weight": 40.0,
         "rule": {
           "all": [
             {
@@ -219,6 +241,15 @@
       "scene_launch_ready": false,
       "threshold_calibration": "source predicate parameters retained; adapter parity pending"
     },
-    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败"
+    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败",
+    "instruction": {
+      "en": "Twirl the pen in-hand with locked wrist to align its axis with the target orientation without dropping it.",
+      "zh": "在手腕锁定状态下将手中细笔旋转对齐目标轴向且不掉落。"
+    }
+  },
+  "suite_tier": "core",
+  "instruction": {
+    "en": "Twirl the pen in-hand with locked wrist to align its axis with the target orientation without dropping it.",
+    "zh": "在手腕锁定状态下将手中细笔旋转对齐目标轴向且不掉落。"
   }
 }

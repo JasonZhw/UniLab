@@ -144,12 +144,21 @@ def build_floating_scene(
     robot_kind: str = "wuji",
     *,
     output_dir: Path | None = None,
+    seed: int = 0,
+    perturb_xy_m: float = 0.0,
+    perturb_yaw_rad: float = 0.0,
 ) -> tuple[Path, dict[str, Any]]:
     """Build a standalone floating-hand MJCF scene for any registered task."""
     if robot_kind not in SUPPORTED_HANDS:
         raise ValueError(f"Unsupported hand {robot_kind!r}; choose from {SUPPORTED_HANDS}")
     mode = str(spec["hand_mode"])
-    out_dir = Path(output_dir) if output_dir is not None else floating_scene_dir(task_id, robot_kind)
+    has_perturb = abs(float(perturb_xy_m)) > 0.0 or abs(float(perturb_yaw_rad)) > 0.0
+    if output_dir is not None:
+        out_dir = Path(output_dir)
+    elif has_perturb:
+        out_dir = floating_scene_dir(task_id, robot_kind) / f"seed_{int(seed)}"
+    else:
+        out_dir = floating_scene_dir(task_id, robot_kind)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     wrist_home = spec.get("wrist_home", {})
@@ -677,6 +686,57 @@ def build_floating_scene(
 
     else:
         raise ValueError(f"Unsupported scene_builder {builder_kind!r} for task {task_id}")
+
+    if has_perturb:
+        rng = np.random.default_rng(int(seed) * 10007 + sum(ord(c) for c in task_id))
+        perturbed_bodies: dict[str, dict[str, float]] = {}
+        if not bool(spec["freeze_wrist"]):
+            tracked_set = set(entity_bodies)
+            for b_el in world.findall("body"):
+                bname = b_el.get("name", "")
+                is_free = b_el.find("freejoint") is not None or any(
+                    j.get("type") == "free" for j in b_el.findall("joint")
+                )
+                if bname in tracked_set and is_free:
+                    dx = float(rng.uniform(-float(perturb_xy_m), float(perturb_xy_m)))
+                    dy = float(rng.uniform(-float(perturb_xy_m), float(perturb_xy_m)))
+                    dyaw = float(rng.uniform(-float(perturb_yaw_rad), float(perturb_yaw_rad)))
+                    raw_pos = [float(v) for v in (b_el.get("pos", "0 0 0")).split()]
+                    b_el.set("pos", f"{raw_pos[0] + dx:.6g} {raw_pos[1] + dy:.6g} {raw_pos[2]:.6g}")
+                    raw_q = np.asarray(
+                        [float(v) for v in (b_el.get("quat", "1 0 0 0")).split()], dtype=float
+                    )
+                    raw_q /= max(np.linalg.norm(raw_q), 1e-12)
+                    dq = np.zeros(4, dtype=float)
+                    mujoco.mju_axisAngle2Quat(dq, np.array([0.0, 0.0, 1.0]), dyaw)
+                    new_q = np.zeros(4, dtype=float)
+                    mujoco.mju_mulQuat(new_q, dq, raw_q)
+                    b_el.set("quat", " ".join(f"{v:.8g}" for v in new_q))
+                    perturbed_bodies[bname] = {
+                        "dx_m": round(dx, 6),
+                        "dy_m": round(dy, 6),
+                        "dyaw_rad": round(dyaw, 6),
+                    }
+        else:
+            dyaw = float(rng.uniform(-min(float(perturb_yaw_rad), 0.12), min(float(perturb_yaw_rad), 0.12)))
+            if "goal_quat_wxyz" in scene_extra:
+                gq = np.asarray(scene_extra["goal_quat_wxyz"], dtype=float)
+                dq = np.zeros(4, dtype=float)
+                mujoco.mju_axisAngle2Quat(dq, np.array([0.0, 0.0, 1.0]), dyaw)
+                nq = np.zeros(4, dtype=float)
+                mujoco.mju_mulQuat(nq, dq, gq)
+                scene_extra["goal_quat_wxyz"] = nq.tolist()
+                if "goal_axis_w" in scene_extra:
+                    rm = np.zeros(9, dtype=float)
+                    mujoco.mju_quat2Mat(rm, nq)
+                    scene_extra["goal_axis_w"] = rm.reshape(3, 3)[:, 2].tolist()
+                perturbed_bodies["orientation_goal"] = {"dyaw_rad": round(dyaw, 6)}
+        scene_extra["perturbation"] = {
+            "seed": int(seed),
+            "perturb_xy_m": float(perturb_xy_m),
+            "perturb_yaw_rad": float(perturb_yaw_rad),
+            "bodies": perturbed_bodies,
+        }
 
     scene_xml = out_dir / "scene.xml"
     ET.indent(root)

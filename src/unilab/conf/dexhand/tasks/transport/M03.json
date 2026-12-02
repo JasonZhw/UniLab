@@ -154,6 +154,8 @@
     "stages": [
       {
         "name": "three_stacked",
+        "eval_at": "final",
+        "weight": 75.0,
         "rule": {
           "signal": "three_stacked",
           "op": "eq",
@@ -198,6 +200,15 @@
       "scene_launch_ready": false,
       "threshold_calibration": "source predicate parameters retained; adapter parity pending"
     },
-    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败"
+    "failure_policy": "无效或缺失观测返回 unknown；已知硬失败优先。未达到标准返回 criteria_not_met，达到预算返回 timeout。没有为原任务擅自增加掉落硬失败",
+    "instruction": {
+      "en": "Stack all three blocks stably in vertical alignment on the table and return both hands home.",
+      "zh": "将三块积木稳定叠放对齐，完成后双手释放回位。"
+    }
+  },
+  "suite_tier": "challenge",
+  "instruction": {
+    "en": "Stack all three blocks stably in vertical alignment on the table and return both hands home.",
+    "zh": "将三块积木稳定叠放对齐，完成后双手释放回位。"
   }
 }
