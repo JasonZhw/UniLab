@@ -587,6 +587,12 @@ def main() -> int:
         p.add_argument("--output", type=Path, required=True)
         p.add_argument("--steps", type=int, default=2 if cmd == "smoke" else None)
         p.add_argument("--num-envs", type=int, default=2)
+        p.add_argument(
+            "--warmup-steps",
+            type=int,
+            default=0 if cmd == "smoke" else 8,
+            help="Physics warmup steps before episode timing",
+        )
         p.add_argument("--replay-actions", type=Path, default=None, help="Optional actions.json for open-loop replay")
 
     args = parser.parse_args()
@@ -607,7 +613,7 @@ def main() -> int:
             render_mode=args.render_mode,
             steps=args.steps,
             num_envs=args.num_envs,
-            warmup_steps=0 if args.command == "smoke" else 8,
+            warmup_steps=args.warmup_steps,
             replay_actions_path=args.replay_actions,
         )
         results.append(rec)

@@ -61,6 +61,18 @@ def _fmt_num(val: Any, scale: float = 1.0, digits: int = 3, unit: str = "") -> s
     return str(val)
 
 
+def _extract_peak_penetration_m(physics_file: Path) -> float | None:
+    if not physics_file.is_file():
+        return None
+    rows = json.loads(physics_file.read_text(encoding="utf-8"))
+    vals = [
+        float(row["penetration_m"])
+        for row in rows
+        if row.get("env_id", 0) == 0 and row.get("penetration_m") is not None
+    ]
+    return max(vals) if vals else None
+
+
 def _render_comparison_markdown(summary: dict[str, Any], out_dir: Path) -> str:
     task_id = summary["task"]
     task_name = summary["task_name"]
@@ -89,8 +101,8 @@ def _render_comparison_markdown(summary: dict[str, Any], out_dir: Path) -> str:
         ev0 = rec["evaluation_env0"]
         ok = bool(r["task_success"][0]) if r.get("task_success") else False
         verdict = "**PASS**" if ok else f"**FAIL** (`{r['failure_reasons'][0]}`)"
-        step_ms = _fmt_num(r.get("mean_step_wall_s"), scale=1000.0, digits=3, unit=" ms")
-        pen = _fmt_num(r.get("peak_penetration_m"), scale=1000.0, digits=2, unit=" mm")
+        step_ms = _fmt_num(r.get("mean_step_time_ms"), scale=1.0, digits=3, unit=" ms")
+        pen = _fmt_num(rec.get("peak_penetration_m"), scale=1000.0, digits=2, unit=" mm")
         m_items = [
             f"{k}={_fmt_num(v, digits=4)}" for k, v in (ev0.get("metrics") or {}).items()
         ]
@@ -114,15 +126,15 @@ def _render_comparison_markdown(summary: dict[str, Any], out_dir: Path) -> str:
                 "",
                 f"## 2. Open-Loop Trajectory Consistency vs `{summary['reference_backend']}` (`simulation_consistency_not_physical_accuracy`)",
                 "",
-                "| Candidate Backend | Frames | Pos RMSE (mm) | Max Pos Diff (mm) | Rot RMSE (rad) | Max Rot Diff (rad) | First Divergence Step (>5mm) |",
-                "|---|---|---|---|---|---|---|",
+                "| Candidate Backend | Compared Frames | Pos RMSE (mm) | Max Pos Diff (mm) | Max Rot Diff (rad) | First Divergence Step (>5mm) |",
+                "|---|---|---|---|---|---|",
             ]
         )
         for comp in summary["open_loop_consistency"]:
             if comp.get("status") != "ok":
                 err_line = (comp.get("error") or "failed").strip().splitlines()[-1]
                 lines.append(
-                    f"| `{comp['candidate_backend']}` | - | - | - | - | - | `ERROR: {err_line[:100]}` |"
+                    f"| `{comp['candidate_backend']}` | - | - | - | - | `ERROR: {err_line[:100]}` |"
                 )
                 continue
             div = (
@@ -131,9 +143,9 @@ def _render_comparison_markdown(summary: dict[str, Any], out_dir: Path) -> str:
                 else "None (<5mm all steps)"
             )
             lines.append(
-                f"| `{comp['candidate_backend']}` | `{comp['frames_compared']}` | "
+                f"| `{comp['candidate_backend']}` | `{comp['compared_frames']}` | "
                 f"`{comp['pos_rmse_m']*1000:.3f}` | `{comp['max_pos_diff_m']*1000:.3f}` | "
-                f"`{comp['rot_rmse_rad']:.4f}` | `{comp['max_rot_diff_rad']:.4f}` | `{div}` |"
+                f"`{comp['max_rot_diff_rad']:.4f}` | `{div}` |"
             )
 
     lines.append("")
@@ -145,6 +157,7 @@ def run_task_eval_from_config(
     *,
     config_path: Path,
     python_map: dict[str, str] | None = None,
+    report_only: bool = False,
 ) -> dict[str, Any]:
     """Execute single-backend or multi-backend task evaluation from a resolved config dictionary."""
     known_tasks = load_floating_registry()
@@ -224,41 +237,46 @@ def run_task_eval_from_config(
     for sim in ordered_sims:
         py_exe = py_map.get(sim, sys.executable)
         sim_out = out_dir / sim / "closed_loop"
-        cmd = [
-            py_exe,
-            str(REPO_ROOT / "scripts/dexhand/floating_benchmark.py"),
-            "run",
-            "--task",
-            task_id,
-            "--robot",
-            robot,
-            "--sim",
-            sim,
-            "--kinematics",
-            kinematics,
-            "--render-mode",
-            render_mode,
-            "--num-envs",
-            str(num_envs),
-            "--warmup-steps",
-            str(warmup_steps),
-            "--output",
-            str(sim_out),
-        ]
-        if steps is not None:
-            cmd.extend(["--steps", str(int(steps))])
-        job = run_isolated_job(
-            cmd,
-            log_path=log_dir / f"{sim}_closed_loop.log",
-            timeout_s=timeout_s,
-        )
         rec_file = sim_out / "receipt.json"
         eval_file = sim_out / "evaluation.json"
+        phys_file = sim_out / "physics.json"
+        if report_only and rec_file.is_file() and eval_file.is_file():
+            job: dict[str, Any] = {"status": "ok", "returncode": 0, "stderr_tail": "", "log_path": ""}
+        else:
+            cmd = [
+                py_exe,
+                str(REPO_ROOT / "scripts/dexhand/floating_benchmark.py"),
+                "run",
+                "--task",
+                task_id,
+                "--robot",
+                robot,
+                "--sim",
+                sim,
+                "--kinematics",
+                kinematics,
+                "--render-mode",
+                render_mode,
+                "--num-envs",
+                str(num_envs),
+                "--warmup-steps",
+                str(warmup_steps),
+                "--output",
+                str(sim_out),
+            ]
+            if steps is not None:
+                cmd.extend(["--steps", str(int(steps))])
+            job = run_isolated_job(
+                cmd,
+                log_path=log_dir / f"{sim}_closed_loop.log",
+                timeout_s=timeout_s,
+            )
         if job["status"] == "ok" and rec_file.is_file() and eval_file.is_file():
             closed_loop[sim] = {
                 "status": "ok",
                 "receipt": json.loads(rec_file.read_text(encoding="utf-8")),
                 "evaluation_env0": json.loads(eval_file.read_text(encoding="utf-8"))[0],
+                "peak_penetration_m": _extract_peak_penetration_m(phys_file),
             }
         else:
             closed_loop[sim] = {
@@ -278,35 +296,40 @@ def run_task_eval_from_config(
                 continue
             py_exe = py_map.get(sim, sys.executable)
             rep_out = out_dir / sim / "open_loop_replay"
-            rep_cmd = [
-                py_exe,
-                str(REPO_ROOT / "scripts/dexhand/floating_benchmark.py"),
-                "run",
-                "--task",
-                task_id,
-                "--robot",
-                robot,
-                "--sim",
-                sim,
-                "--kinematics",
-                kinematics,
-                "--render-mode",
-                "none",
-                "--num-envs",
-                str(num_envs),
-                "--warmup-steps",
-                str(warmup_steps),
-                "--replay-actions",
-                str(ref_actions),
-                "--output",
-                str(rep_out),
-            ]
-            rep_job = run_isolated_job(
-                rep_cmd,
-                log_path=log_dir / f"{sim}_open_loop_replay.log",
-                timeout_s=timeout_s,
-            )
             cand_traj = rep_out / "trajectory.json"
+            if report_only and cand_traj.is_file():
+                rep_job: dict[str, Any] = {"status": "ok", "stderr_tail": ""}
+            else:
+                rep_cmd = [
+                    py_exe,
+                    str(REPO_ROOT / "scripts/dexhand/floating_benchmark.py"),
+                    "run",
+                    "--task",
+                    task_id,
+                    "--robot",
+                    robot,
+                    "--sim",
+                    sim,
+                    "--kinematics",
+                    kinematics,
+                    "--render-mode",
+                    "none",
+                    "--num-envs",
+                    str(num_envs),
+                    "--warmup-steps",
+                    str(warmup_steps),
+                    "--replay-actions",
+                    str(ref_actions),
+                    "--output",
+                    str(rep_out),
+                ]
+                if steps is not None:
+                    rep_cmd.extend(["--steps", str(int(steps))])
+                rep_job = run_isolated_job(
+                    rep_cmd,
+                    log_path=log_dir / f"{sim}_open_loop_replay.log",
+                    timeout_s=timeout_s,
+                )
             if rep_job["status"] == "ok" and cand_traj.is_file():
                 comp = compare_trajectory_files(ref_traj, cand_traj)
                 comp["status"] = "ok"
@@ -325,8 +348,8 @@ def run_task_eval_from_config(
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "config_path": str(config_path),
         "task": task_id,
-        "task_name": bench_spec.get("zh_name") or bench_spec.get("name", task_id),
-        "category": bench_spec.get("category", ""),
+        "task_name": contract.get("zh_name") or contract.get("name") or bench_spec.get("name", task_id),
+        "category": contract.get("category") or bench_spec.get("category", ""),
         "robot": robot,
         "kinematics": kinematics,
         "backends": ordered_sims,
@@ -363,6 +386,11 @@ def main() -> int:
         help="Optional per-backend Python interpreter map (auto-discovers dexhand_newton)",
     )
     parser.add_argument(
+        "--report-only",
+        action="store_true",
+        help="Regenerate comparison summary and Markdown report from existing run artifacts when present",
+    )
+    parser.add_argument(
         "overrides",
         nargs="*",
         help="Optional key=value overrides (e.g. task=G01 sim=mjwarp backends=[mujoco,motrix,mjwarp])",
@@ -382,6 +410,7 @@ def main() -> int:
         resolved,
         config_path=args.config.resolve(),
         python_map=parse_python_map(args.python_map),
+        report_only=bool(args.report_only),
     )
     print(
         json.dumps(

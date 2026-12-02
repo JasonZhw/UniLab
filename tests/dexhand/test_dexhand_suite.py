@@ -195,7 +195,7 @@ class TestDexhandNativeIntegration(unittest.TestCase):
                     "robot": "sharpa",
                     "kinematics": "mujoco_dls",
                     "sim": "mujoco",
-                    "backends": ["mujoco"],
+                    "backends": ["mujoco", "motrix"],
                     "render_mode": "none",
                     "num_envs": 2,
                     "warmup_steps": 0,
@@ -204,6 +204,11 @@ class TestDexhandNativeIntegration(unittest.TestCase):
                 },
                 config_path=DEFAULT_TASK_EVAL_CONFIG,
             )
+            self.assertEqual(task_cmp["closed_loop"]["mujoco"]["status"], "ok")
+            self.assertEqual(task_cmp["closed_loop"]["motrix"]["status"], "ok")
+            self.assertEqual(len(task_cmp["open_loop_consistency"]), 1)
+            self.assertEqual(task_cmp["open_loop_consistency"][0]["status"], "ok")
+            self.assertTrue(bool(task_cmp["category"]))
             self.assertTrue(Path(task_cmp["report_markdown"]).is_file())
 
 
