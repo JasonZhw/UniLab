@@ -9,8 +9,9 @@ have been removed.
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 import sys
+import tempfile
+from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 for _p in (REPO_ROOT, REPO_ROOT / "src"):
@@ -20,7 +21,6 @@ for _p in (REPO_ROOT, REPO_ROOT / "src"):
 import numpy as np
 import torch
 
-from scripts.dexhand.kinematics import available_kinematics_backends
 from scripts.dexhand.floating_benchmark import (
     FloatingTaskPlaybackSession,
     build_floating_env_cfg,
@@ -28,14 +28,21 @@ from scripts.dexhand.floating_benchmark import (
     load_floating_registry,
 )
 from scripts.dexhand.floating_hand import SUPPORTED_HANDS
+from scripts.dexhand.kinematics import available_kinematics_backends
 from scripts.dexhand.native_playback import (
     run_interactive_playback,
     run_record_playback,
+)
+from scripts.dexhand.physbench_bridge import (
+    prepare_physbench_scene_xml,
+    resolve_physbench_contact_profile,
+    resolve_timestep_preset,
 )
 from scripts.dexhand.physics_backend import (
     SUPPORTED_PHYSICS_BACKENDS,
     create_benchmark_env,
 )
+from unilab.tasks.dexhand import get_floating_task_spec
 
 
 class InsertionDiagnosticPlaybackSession:
@@ -96,11 +103,41 @@ def main() -> int:
     parser.add_argument("--num-envs", type=int, default=2)
     parser.add_argument("--speed", type=float, default=1.0)
     parser.add_argument("--start-paused", action="store_true")
+    parser.add_argument("--contact-profile", default="default")
+    parser.add_argument("--timestep-preset", default="dexhand_default")
+    parser.add_argument("--sim-dt", type=float, default=None)
+    parser.add_argument("--ctrl-dt", type=float, default=None)
     args = parser.parse_args()
 
+    raw_spec, _ = get_floating_task_spec(args.task)
+    eff_sim_dt, eff_ctrl_dt, _ = resolve_timestep_preset(
+        args.timestep_preset,
+        default_sim_dt=float(raw_spec["sim_dt"]),
+        default_ctrl_dt=float(raw_spec["ctrl_dt"]),
+        sim_dt_override=args.sim_dt,
+        ctrl_dt_override=args.ctrl_dt,
+    )
+    contact_profile_spec = resolve_physbench_contact_profile(args.contact_profile, args.sim)
     scene_xml, scene_receipt = build_floating_task_scene(args.task, args.robot)
+    eff_scene_xml = scene_xml
+    if contact_profile_spec is not None:
+        tmp_dir = Path(tempfile.mkdtemp(prefix=f"dexhand_play_{args.task}_"))
+        eff_scene_xml, _, _ = prepare_physbench_scene_xml(
+            scene_xml,
+            scene_receipt,
+            sim_backend=args.sim,
+            output_dir=tmp_dir,
+            contact_profile_spec=contact_profile_spec,
+            inject_contact_sensors=False,
+        )
     env_cfg, spec, _contract, _, _ = build_floating_env_cfg(
-        args.task, args.robot, scene_xml=scene_xml, scene_receipt=scene_receipt
+        args.task,
+        args.robot,
+        scene_xml=eff_scene_xml,
+        scene_receipt=scene_receipt,
+        sim_dt_override=eff_sim_dt,
+        ctrl_dt_override=eff_ctrl_dt,
+        env_cfg_overrides=(contact_profile_spec or {}).get("env_cfg"),
     )
     env, _backend_report = create_benchmark_env(
         env_cfg,
@@ -112,7 +149,7 @@ def main() -> int:
             env,
             task_id=args.task,
             spec=spec,
-            scene_xml=scene_xml,
+            scene_xml=eff_scene_xml,
             scene_receipt=scene_receipt,
             kinematics_backend=args.kinematics,
             max_steps=args.steps,

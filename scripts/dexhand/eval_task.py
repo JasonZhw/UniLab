@@ -276,8 +276,12 @@ def _render_physbench_ab_markdown(ab_summary: dict[str, Any]) -> str:
             d_sc = "-"
         b_sr = f"`{row['base_success_rate']*100:.1f}%`" if row["base_success_rate"] is not None else "-"
         c_sr = f"**`{row['calibrated_success_rate']*100:.1f}%`**" if row["calibrated_success_rate"] is not None else "-"
-        iou_s = _fmt_num(row.get("calibrated_contact_iou"), digits=3)
-        nf_s = _fmt_num(row.get("calibrated_net_force_rmse_n"), digits=3, unit=" N")
+        if row.get("is_reference_with_contacts"):
+            iou_s = "1.000 (ref)"
+            nf_s = "0.000 N (ref)"
+        else:
+            iou_s = _fmt_num(row.get("calibrated_contact_iou"), digits=3)
+            nf_s = _fmt_num(row.get("calibrated_net_force_rmse_n"), digits=3, unit=" N")
         lines.append(
             f"| `{row['backend']}` | {b_sc} | {c_sc} | {d_sc} | {b_sr} | {c_sr} | `{iou_s}` | `{nf_s}` |"
         )
@@ -348,6 +352,7 @@ def _eval_single_task(
             for row in (cand_res.get("physbench_e4a_fidelity") or [])
             if row.get("status") == "ok"
         }
+        ref_backend_ab = cand_res.get("reference_backend", "mujoco")
         transfer_rows: list[dict[str, Any]] = []
         for sim in base_res.get("backends", []):
             b_rec = base_res["closed_loop"].get(sim, {})
@@ -356,6 +361,8 @@ def _eval_single_task(
             c_sc = c_rec.get("mean_score_0_100")
             delta_sc = round(float(c_sc) - float(b_sc), 2) if (b_sc is not None and c_sc is not None) else None
             e4_row = e4_by_sim.get(sim, {})
+            c_pb_bundle = (((c_rec.get("receipt") or {}).get("physbench") or {}).get("bundle") or {})
+            is_ref_contacts = bool(sim == ref_backend_ab and c_pb_bundle.get("contact_probes_status") == "supported")
             transfer_rows.append(
                 {
                     "backend": sim,
@@ -366,8 +373,9 @@ def _eval_single_task(
                     "delta_score": delta_sc,
                     "base_success_rate": b_rec.get("success_rate"),
                     "calibrated_success_rate": c_rec.get("success_rate"),
-                    "calibrated_contact_iou": e4_row.get("contact_slot_iou"),
-                    "calibrated_net_force_rmse_n": e4_row.get("net_force_rmse_n"),
+                    "is_reference_with_contacts": is_ref_contacts,
+                    "calibrated_contact_iou": 1.0 if is_ref_contacts else e4_row.get("contact_slot_iou"),
+                    "calibrated_net_force_rmse_n": 0.0 if is_ref_contacts else e4_row.get("net_force_rmse_n"),
                 }
             )
 
@@ -422,7 +430,15 @@ def _eval_single_task(
             "interactive",
             "--num-envs",
             str(num_envs),
+            "--contact-profile",
+            contact_profile,
+            "--timestep-preset",
+            timestep_preset,
         ]
+        if sim_dt_ov is not None:
+            cmd.extend(["--sim-dt", str(float(sim_dt_ov))])
+        if ctrl_dt_ov is not None:
+            cmd.extend(["--ctrl-dt", str(float(ctrl_dt_ov))])
         if steps is not None:
             cmd.extend(["--steps", str(int(steps))])
         ret = subprocess.call(cmd)
@@ -658,7 +674,12 @@ def _eval_single_task(
             for sim in ordered_sims:
                 if sim == ref_sim:
                     continue
-                cand_bundle = out_dir / sim / ref_ep_sub / "physbench_bundle"
+                ol_bundle = out_dir / sim / "open_loop_replay" / "physbench_bundle"
+                cand_bundle = (
+                    ol_bundle
+                    if (replay_enabled and (ol_bundle / "trace.npz").is_file())
+                    else (out_dir / sim / ref_ep_sub / "physbench_bundle")
+                )
                 if (cand_bundle / "trace.npz").is_file():
                     try:
                         physbench_e4a_fidelity.append(compare_physbench_bundles(ref_bundle, cand_bundle))
