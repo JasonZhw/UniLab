@@ -1,0 +1,172 @@
+{
+  "schema": 1,
+  "default_profile": "physbench_calibrated",
+  "profiles": {
+    "physbench_calibrated": {
+      "description": "MuJoCo-reference calibrated multi-engine contact profile (aligns MJWarp soft-constraint options with MuJoCo dt=2ms reference and applies PhysBench CMA-ES calibrated impedance/friction for Motrix/SuperDex/Genesis/IsaacSim).",
+      "reference_backend": "mujoco",
+      "reference_sim_dt_s": 0.002,
+      "engines": {
+        "mujoco": {
+          "source": "physbench_mujoco_reference_dt2ms",
+          "option": {
+            "cone": "elliptic",
+            "impratio": 10.0
+          },
+          "geom": {}
+        },
+        "mjwarp": {
+          "source": "physbench_mujoco_reference_aligned",
+          "option": {
+            "cone": "elliptic",
+            "impratio": 10.0
+          },
+          "geom": {}
+        },
+        "motrix": {
+          "source": "physbench_motrix_4params_cmaes",
+          "option": {
+            "cone": "elliptic",
+            "impratio": 20.0
+          },
+          "geom": {
+            "k": 18977.4353030107,
+            "d": 498.2791179068376,
+            "d0": 0.9,
+            "dmax": 0.99,
+            "width": 0.0010869077606015917,
+            "margin": 0.0001587578592230266,
+            "friction": [
+              0.95,
+              0.012,
+              0.0008
+            ]
+          },
+          "env_cfg": {
+            "motrix_max_iterations": 50
+          }
+        },
+        "mtxwarp": {
+          "source": "physbench_motrix_4params_cmaes",
+          "option": {
+            "cone": "elliptic",
+            "impratio": 20.0
+          },
+          "geom": {
+            "k": 18977.4353030107,
+            "d": 498.2791179068376,
+            "d0": 0.9,
+            "dmax": 0.99,
+            "width": 0.0010869077606015917,
+            "margin": 0.0001587578592230266,
+            "friction": [
+              0.95,
+              0.012,
+              0.0008
+            ]
+          }
+        },
+        "newton": {
+          "source": "physbench_unichord_reference",
+          "option": {
+            "cone": "elliptic",
+            "impratio": 10.0
+          },
+          "geom": {}
+        },
+        "superdex": {
+          "source": "physbench_contact_calibration_superdex_cmaes",
+          "metadata_only": {
+            "normal_viscous_damping_coefficient": 0.0006374419139214589,
+            "penalty_coefficient": 54422821.509160094,
+            "penalty_smoothing_half_distance": 0.000736629296712667,
+            "penalty_threshold_default": 0.0008918740383357454,
+            "coulomb_friction_coefficient": 0.49941739318909845,
+            "viscous_friction_coefficient": 0.00025624753130703534,
+            "friction_falloff_vel": 0.019771508958769005
+          },
+          "geom": {
+            "friction": [
+              0.85,
+              0.012,
+              0.0008
+            ]
+          }
+        },
+        "genesis": {
+          "source": "physbench_genesis_convex",
+          "env_cfg": {
+            "genesis_friction_cone": "elliptic",
+            "genesis_solver_iterations": 50
+          },
+          "geom": {}
+        },
+        "isaacsim": {
+          "source": "physbench_contact_calibration_isaacsim_cmaes",
+          "metadata_only": {
+            "compliantContactDamping": 15.365608765652988,
+            "compliantContactStiffness": 7832.397471020083,
+            "contactOffset": 0.00011016545009916488,
+            "restOffset": 0.00010552571905362261,
+            "staticFriction": 0.5,
+            "dynamicFriction": 0.5,
+            "torsional_patch_radius": 0.012826842985694937,
+            "min_torsional_patch_radius": 0.009677105065389172
+          },
+          "geom": {}
+        }
+      }
+    },
+    "physbench_superdex_primitive": {
+      "description": "Raw 84-case primitive sphere/cube SuperDex-reference CMA-ES fit (stiff solref=-71910 N/m, mu=0.50); demonstrates primitive-fit vs compliant-grasp transfer gap.",
+      "reference_backend": "superdex",
+      "reference_sim_dt_s": 0.002,
+      "engines": {
+        "mjwarp": {
+          "source": "physbench_84case_primitive_superdex_ref",
+          "option": {
+            "cone": "elliptic",
+            "impratio": 10.0
+          },
+          "geom": {
+            "gap": 1.5983076480720626e-06,
+            "margin": 3.146050114383487e-07,
+            "solimp": [
+              0.6496753614970021,
+              0.9584975765646617,
+              8.851478183376568e-05,
+              0.04230702292737721,
+              1.4053426348638594
+            ],
+            "solref": [
+              -71910.38352799295,
+              -88.0070250628494
+            ],
+            "friction": [
+              0.5000712643791956,
+              0.005404006252689005,
+              5.6555291799935394e-05
+            ]
+          }
+        }
+      }
+    }
+  },
+  "timestep_presets": {
+    "dexhand_default": {
+      "description": "High-fidelity dexterous contact & tight-clearance assembly timing",
+      "sim_dt": null,
+      "ctrl_dt": null
+    },
+    "physbench_primitive": {
+      "description": "PhysBench 84-case primitive contact calibration timing (2ms physics, 20ms control)",
+      "sim_dt": 0.002,
+      "ctrl_dt": 0.02
+    },
+    "unichord_50ms": {
+      "description": "Uni-CHORD mocap tracking control cadence (2ms physics, 50ms control = 25 substeps)",
+      "sim_dt": 0.002,
+      "ctrl_dt": 0.05
+    }
+  }
+}

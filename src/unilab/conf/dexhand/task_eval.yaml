@@ -32,6 +32,16 @@ backends: []              # Set e.g. [mujoco,motrix,mjwarp,mtxwarp,newton] for m
 reference_backend: mujoco
 replay_reference_actions: true
 
+# UniSim PhysBench calibration & bundle export integration:
+# - contact_profile: default | physbench_calibrated | <path/to/parameters.json>
+# - compare_contact_profiles: set e.g. [default,physbench_calibrated] for pre- vs post-calibration A/B transfer report
+contact_profile: default
+compare_contact_profiles: []
+export_physbench_bundle: false
+timestep_preset: dexhand_default   # dexhand_default | physbench_primitive | unichord_50ms
+sim_dt: null
+ctrl_dt: null
+
 # Evaluation protocol:
 # - deterministic: 1 episode at canonical seed=0 layout (for head-to-head physics engine comparison)
 # - standard: multi-seed tabletop pose perturbations (for anti-memorization Policy scoring)

@@ -2,15 +2,34 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+import os
 import sys
 import tempfile
 import unittest
+from pathlib import Path
+
+if not os.environ.get("DISPLAY"):
+    os.environ.setdefault("MUJOCO_GL", "egl")
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 for _p in (REPO_ROOT, REPO_ROOT / "src"):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
+
+from scripts.dexhand.accuracy_suite import run_accuracy_suite
+from scripts.dexhand.eval_suite import parse_python_map, run_eval_suite, run_isolated_job
+from scripts.dexhand.eval_task import DEFAULT_TASK_EVAL_CONFIG, run_task_eval_from_config
+from scripts.dexhand.floating_benchmark import (
+    audit_floating_benchmark,
+    build_floating_task_scene,
+    run_floating_benchmark,
+)
+from scripts.dexhand.floating_hand import build_floating_hand
+from scripts.dexhand.floating_signals import TaskSignalEvaluator
+from scripts.dexhand.kinematics import create_kinematics_backend
+from scripts.dexhand.physics_backend import SUPPORTED_PHYSICS_BACKENDS, inspect_all_physics_backends
+from scripts.dexhand.stability_suite import run_stability_suite
+from scripts.dexhand.throughput_suite import run_throughput_suite
 
 from unilab.tasks.dexhand import (
     DEXHAND_ASSETS_ROOT,
@@ -25,20 +44,6 @@ from unilab.tasks.dexhand import (
     resolve_dexhand_asset,
     validate_spec,
 )
-from scripts.dexhand.accuracy_suite import run_accuracy_suite
-from scripts.dexhand.floating_benchmark import (
-    audit_floating_benchmark,
-    build_floating_task_scene,
-    run_floating_benchmark,
-)
-from scripts.dexhand.floating_hand import build_floating_hand
-from scripts.dexhand.floating_signals import TaskSignalEvaluator
-from scripts.dexhand.kinematics import create_kinematics_backend
-from scripts.dexhand.eval_suite import parse_python_map, run_eval_suite, run_isolated_job
-from scripts.dexhand.eval_task import DEFAULT_TASK_EVAL_CONFIG, run_task_eval_from_config
-from scripts.dexhand.physics_backend import SUPPORTED_PHYSICS_BACKENDS, inspect_all_physics_backends
-from scripts.dexhand.stability_suite import run_stability_suite
-from scripts.dexhand.throughput_suite import run_throughput_suite
 
 
 class TestDexhandNativeIntegration(unittest.TestCase):
@@ -216,6 +221,7 @@ class TestDexhandNativeIntegration(unittest.TestCase):
 
         from scripts.dexhand.example_policies import AdaptiveChunkedGraspPolicy
         from scripts.dexhand.policy_runtime import create_policy_http_server
+
         from unilab.tasks.dexhand import get_task_instruction, list_tasks_by_suite_tier
 
         self.assertEqual(len(list_tasks_by_suite_tier("core")), 12)
@@ -326,6 +332,141 @@ class TestDexhandNativeIntegration(unittest.TestCase):
             finally:
                 srv.shutdown()
                 srv.server_close()
+
+    def test_physbench_parameter_injection_wrist_mapping_and_e4a_bundle_export(self) -> None:
+        """Verify PhysBench parameter parsing, 6-DoF Sharpa wrist roundtrip, trace.npz export, and A/B transfer."""
+        import numpy as np
+        from scripts.dexhand.eval_task import DEFAULT_TASK_EVAL_CONFIG, run_task_eval_from_config
+        from scripts.dexhand.floating_benchmark import build_floating_task_scene
+        from scripts.dexhand.physbench_bridge import (
+            dexhand_to_unichord_qpos,
+            normalize_physbench_parameters,
+            resolve_physbench_contact_profile,
+            resolve_timestep_preset,
+            unichord_to_dexhand_qpos,
+        )
+
+        # 1) Timestep parity checks
+        s_dt, c_dt, sub = resolve_timestep_preset(
+            "unichord_50ms", default_sim_dt=0.004, default_ctrl_dt=0.004
+        )
+        self.assertAlmostEqual(s_dt, 0.002)
+        self.assertAlmostEqual(c_dt, 0.05)
+        self.assertEqual(sub, 25)
+        with self.assertRaises(ValueError):
+            resolve_timestep_preset(
+                None,
+                default_sim_dt=0.004,
+                default_ctrl_dt=0.004,
+                sim_dt_override=0.003,
+                ctrl_dt_override=0.010,
+            )
+
+        # 2) External PhysBench 3-stage CMA-ES & Motrix 4-param JSON normalization
+        stages_payload = {
+            "run_id": "mjwarp-3stage-test",
+            "stages": [
+                {
+                    "id": "normal_contact",
+                    "parameters": [
+                        {"key": "gap", "best": 1.6e-6},
+                        {"key": "margin", "best": 3.1e-7},
+                        {"key": "solref.0", "best": -71910.0},
+                        {"key": "solref.1", "best": -88.0},
+                        {"key": "solimp.2", "best": 8.85e-5},
+                    ],
+                },
+                {
+                    "id": "tangential_friction",
+                    "parameters": [{"key": "friction.0", "best": 0.62}],
+                },
+                {
+                    "id": "rotational_friction",
+                    "parameters": [
+                        {"key": "torsion", "best": 0.0054},
+                        {"key": "rolling", "best": 5.6e-5},
+                    ],
+                },
+            ],
+        }
+        norm_mjw = normalize_physbench_parameters(stages_payload, "mjwarp")
+        self.assertEqual(norm_mjw["geom"]["solref"], [-71910.0, -88.0])
+        self.assertAlmostEqual(norm_mjw["geom"]["solimp"][2], 8.85e-5)
+        self.assertAlmostEqual(norm_mjw["geom"]["friction"][0], 0.62)
+
+        mtx_cand_payload = {
+            "candidate": 22,
+            "proposal": {
+                "parameters": {
+                    "k": 18977.4,
+                    "d": 498.3,
+                    "width": 0.00108,
+                    "margin": 0.00016,
+                }
+            },
+        }
+        norm_mtx = normalize_physbench_parameters(mtx_cand_payload, "motrix")
+        self.assertEqual(norm_mtx["geom"]["solref"], [-18977.4, -498.3])
+        self.assertAlmostEqual(norm_mtx["geom"]["solimp"][2], 0.00108)
+        self.assertIsNotNone(resolve_physbench_contact_profile("physbench_calibrated", "motrix"))
+
+        # 3) Bidirectional 6-DoF floating Sharpa wrist + 22 finger joint roundtrip (single & bimanual)
+        rng = np.random.default_rng(42)
+        for tid in ("G01", "I01"):
+            _, sc_rec = build_floating_task_scene(tid, "sharpa")
+            rmeta = sc_rec["robot"]
+            dof = len(rmeta["joint_names"])
+            q_batch = rng.uniform(-0.25, 0.25, size=(5, dof)).astype(np.float32)
+            u_q, u_names = dexhand_to_unichord_qpos(q_batch, rmeta)
+            self.assertEqual(u_q.shape, q_batch.shape)
+            self.assertEqual(len(u_names), dof)
+            self.assertTrue(any(n.endswith("wrist_px") for n in u_names))
+            q_back, d_names = unichord_to_dexhand_qpos(u_q, rmeta)
+            self.assertEqual(d_names, rmeta["joint_names"])
+            np.testing.assert_allclose(q_back, q_batch, atol=1e-4, rtol=0)
+
+        # 4) End-to-end Pre- vs Post-Calibration A/B run + trace.npz export + E4a contact fidelity
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = Path(tmp)
+            ab_res = run_task_eval_from_config(
+                {
+                    "task": "G01",
+                    "robot": "sharpa",
+                    "kinematics": "mujoco_dls",
+                    "policy": "builtin",
+                    "backends": ["mujoco", "motrix"],
+                    "compare_contact_profiles": ["default", "physbench_calibrated"],
+                    "export_physbench_bundle": True,
+                    "eval_mode": "deterministic",
+                    "render_mode": "none",
+                    "num_envs": 2,
+                    "warmup_steps": 0,
+                    "steps": 6,
+                    "output_dir": str(tpath / "ab_eval"),
+                },
+                config_path=DEFAULT_TASK_EVAL_CONFIG,
+            )
+            self.assertEqual(len(ab_res["backend_transfer"]), 2)
+            self.assertTrue(Path(ab_res["report_markdown"]).is_file())
+            self.assertTrue(Path(ab_res["summary_json"]).is_file())
+
+            cal_res = ab_res["per_profile"]["physbench_calibrated"]
+            self.assertEqual(len(cal_res["physbench_e4a_fidelity"]), 1)
+            e4 = cal_res["physbench_e4a_fidelity"][0]
+            self.assertEqual(e4["status"], "ok")
+            self.assertTrue(e4["contact_fidelity_available"])
+            self.assertIsNotNone(e4["contact_slot_iou"])
+            self.assertIsNotNone(e4["net_force_rmse_n"])
+
+            bundle_dir = (
+                Path(cal_res["output_dir"]) / "mujoco" / "closed_loop" / "physbench_bundle"
+            )
+            self.assertTrue((bundle_dir / "trace.npz").is_file())
+            self.assertTrue((bundle_dir / "metadata.json").is_file())
+            tr = np.load(bundle_dir / "trace.npz")
+            self.assertEqual(tr["object_quat_wxyz"].shape[-1], 4)
+            self.assertTrue(bool(tr["contact_available"]))
+            self.assertEqual(tr["contact_force_w"].shape[-1], 3)
 
 
 if __name__ == "__main__":

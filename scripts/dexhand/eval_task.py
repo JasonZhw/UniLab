@@ -14,12 +14,12 @@ Loads ``src/unilab/conf/dexhand/task_eval.yaml`` (or ``--config``) with optional
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
 import json
 import math
-from pathlib import Path
 import subprocess
 import sys
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -33,6 +33,7 @@ from scripts.dexhand.eval_suite import parse_python_map, run_isolated_job
 from scripts.dexhand.floating_hand import SUPPORTED_HANDS
 from scripts.dexhand.kinematics import available_kinematics_backends
 from scripts.dexhand.native_playback import SUPPORTED_RENDER_MODES
+from scripts.dexhand.physbench_bridge import compare_physbench_bundles
 from scripts.dexhand.physics_backend import SUPPORTED_PHYSICS_BACKENDS
 from unilab.tasks.dexhand import (
     DEXHAND_CONF_ROOT,
@@ -100,6 +101,7 @@ def _render_comparison_markdown(summary: dict[str, Any], out_dir: Path) -> str:
         f"- **Config File**: `{summary['config_path']}`",
         f"- **Task**: `{task_id}` (`{summary['category']}`, tier=`{summary.get('suite_tier', 'core')}`) | **Hand**: `{summary['robot']}` | **Kinematics**: `{summary['kinematics']}`",
         f"- **Policy Config**: `{summary.get('policy', 'builtin')}` | **Eval Mode**: `{eval_mode}` (`{len(seeds)}` episode(s): `seeds={seeds}`)",
+        f"- **Contact Profile**: `{summary.get('contact_profile', 'default')}` | **Timestep Preset**: `{summary.get('timestep_preset', 'dexhand_default')}` | **PhysBench Bundle**: `{summary.get('export_physbench_bundle', False)}`",
         f"- **Reference Backend**: `{summary['reference_backend']}` | **Render Mode**: `{summary['render_mode']}` | **Envs**: `{summary['num_envs']}`",
     ]
     if inst.get("en"):
@@ -205,6 +207,80 @@ def _render_comparison_markdown(summary: dict[str, Any], out_dir: Path) -> str:
                 f"`{comp['max_rot_diff_rad']:.4f}` | `{div}` |"
             )
 
+    if summary.get("physbench_e4a_fidelity"):
+        lines.extend(
+            [
+                "",
+                f"## 3. PhysBench E4a Contact & Trajectory Fidelity vs `{summary['reference_backend']}` (`simulation_consistency_not_physical_accuracy`)",
+                "",
+                "| Candidate Backend | Frames | Contact IoU | Contact F1 | Net Force RMSE (N) | Co-active Pos RMSE (mm) | Force Dir Cos | Obj Pos RMSE (mm) | Obj Ori RMSE (rad) |",
+                "|---|---|---|---|---|---|---|---|---|",
+            ]
+        )
+        for e4 in summary["physbench_e4a_fidelity"]:
+            if e4.get("status") != "ok":
+                lines.append(
+                    f"| `{e4.get('candidate_backend', '?')}` | - | - | - | - | - | - | - | `ERROR` |"
+                )
+                continue
+            iou_s = _fmt_num(e4.get("contact_slot_iou"), digits=3)
+            f1_s = _fmt_num(e4.get("contact_slot_f1"), digits=3)
+            nf_s = _fmt_num(e4.get("net_force_rmse_n"), digits=3, unit=" N")
+            cp_s = _fmt_num(e4.get("coactive_contact_pos_rmse_m"), scale=1000.0, digits=2, unit=" mm")
+            cos_s = _fmt_num(e4.get("coactive_force_dir_cosine"), digits=3)
+            op_s = _fmt_num(e4.get("object_pos_rmse_m"), scale=1000.0, digits=2, unit=" mm")
+            oo_s = _fmt_num(e4.get("object_ori_rmse_rad"), digits=4, unit=" rad")
+            lines.append(
+                f"| `{e4['candidate_backend']}` | `{e4['k_common']}` | `{iou_s}` | `{f1_s}` | "
+                f"`{nf_s}` | `{cp_s}` | `{cos_s}` | `{op_s}` | `{oo_s}` |"
+            )
+
+    lines.append("")
+    return "\n".join(lines)
+
+
+def _profile_slug(profile: str) -> str:
+    p = Path(profile)
+    if p.suffix.lower() == ".json":
+        return f"profile_{p.stem}"
+    safe = "".join(ch if (ch.isalnum() or ch in ("_", "-")) else "_" for ch in profile.strip())
+    return f"profile_{safe or 'default'}"
+
+
+def _render_physbench_ab_markdown(ab_summary: dict[str, Any]) -> str:
+    task_id = ab_summary["task"]
+    task_name = ab_summary["task_name"]
+    profiles = ab_summary["profiles"]
+    p_base, p_cand = profiles[0], profiles[-1]
+    lines = [
+        f"# PhysBench Pre- vs Post-Calibration Task Transfer Report — `{task_id}` ({task_name})",
+        "",
+        f"- **Generated (UTC)**: `{ab_summary['generated_at_utc']}`",
+        f"- **Task**: `{task_id}` (`{ab_summary['category']}`) | **Hand**: `{ab_summary['robot']}` | **Eval Mode**: `{ab_summary['eval_mode']}` (`seeds={ab_summary['seeds']}`)",
+        f"- **Compared Contact Profiles**: `{p_base}` (baseline) $\\rightarrow$ `{p_cand}` (calibrated)",
+        "",
+        "> **Validation Contract**: Evaluates whether bottom-up contact parameter calibration (`PhysBench`) transfers to closed-loop multi-stage manipulation scores (`0 ~ 100`) and full-contract task completion.",
+        "",
+        "## 1. Closed-Loop Score & Success Transfer (`Pre-Calibration` vs `Post-Calibration`)",
+        "",
+        f"| Backend | `{p_base}` Score | `{p_cand}` Score | $\\Delta$ Score | `{p_base}` Success | `{p_cand}` Success | `{p_cand}` Contact IoU | `{p_cand}` Net Force RMSE |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for row in ab_summary["backend_transfer"]:
+        b_sc = f"`{row['base_score']:.1f}`" if row["base_score"] is not None else "N/A"
+        c_sc = f"**`{row['calibrated_score']:.1f}`**" if row["calibrated_score"] is not None else "N/A"
+        if row["delta_score"] is not None:
+            sign = "+" if row["delta_score"] >= 0 else ""
+            d_sc = f"**`{sign}{row['delta_score']:.1f}`**"
+        else:
+            d_sc = "-"
+        b_sr = f"`{row['base_success_rate']*100:.1f}%`" if row["base_success_rate"] is not None else "-"
+        c_sr = f"**`{row['calibrated_success_rate']*100:.1f}%`**" if row["calibrated_success_rate"] is not None else "-"
+        iou_s = _fmt_num(row.get("calibrated_contact_iou"), digits=3)
+        nf_s = _fmt_num(row.get("calibrated_net_force_rmse_n"), digits=3, unit=" N")
+        lines.append(
+            f"| `{row['backend']}` | {b_sc} | {c_sc} | {d_sc} | {b_sr} | {c_sr} | `{iou_s}` | `{nf_s}` |"
+        )
     lines.append("")
     return "\n".join(lines)
 
@@ -236,6 +312,88 @@ def _eval_single_task(
     warmup_steps = int(cfg_dict.get("warmup_steps", 8))
     steps = cfg_dict.get("steps")
     timeout_s = float(cfg_dict.get("job_timeout_s", 240.0))
+    contact_profile = str(cfg_dict.get("contact_profile") or "default")
+    export_bundle = bool(cfg_dict.get("export_physbench_bundle", False))
+    timestep_preset = str(cfg_dict.get("timestep_preset") or "dexhand_default")
+    sim_dt_ov = cfg_dict.get("sim_dt")
+    ctrl_dt_ov = cfg_dict.get("ctrl_dt")
+
+    compare_profiles = [str(p) for p in (cfg_dict.get("compare_contact_profiles") or []) if str(p).strip()]
+    if len(compare_profiles) >= 2:
+        base_out_root = Path(str(cfg_dict.get("output_dir", "runs/task_eval")))
+        if not base_out_root.is_absolute():
+            base_out_root = REPO_ROOT / base_out_root
+        ab_out_dir = base_out_root / f"{task_id}_{robot}"
+        ab_out_dir.mkdir(parents=True, exist_ok=True)
+
+        per_profile: dict[str, dict[str, Any]] = {}
+        for prof in compare_profiles:
+            sub_cfg = dict(cfg_dict)
+            sub_cfg["compare_contact_profiles"] = []
+            sub_cfg["contact_profile"] = prof
+            sub_cfg["output_dir"] = str(ab_out_dir / _profile_slug(prof))
+            per_profile[prof] = _eval_single_task(
+                sub_cfg,
+                task_id=task_id,
+                config_path=config_path,
+                py_map=py_map,
+                report_only=report_only,
+            )
+
+        p_base, p_cand = compare_profiles[0], compare_profiles[-1]
+        base_res = per_profile[p_base]
+        cand_res = per_profile[p_cand]
+        e4_by_sim = {
+            row["candidate_backend"]: row
+            for row in (cand_res.get("physbench_e4a_fidelity") or [])
+            if row.get("status") == "ok"
+        }
+        transfer_rows: list[dict[str, Any]] = []
+        for sim in base_res.get("backends", []):
+            b_rec = base_res["closed_loop"].get(sim, {})
+            c_rec = cand_res["closed_loop"].get(sim, {})
+            b_sc = b_rec.get("mean_score_0_100")
+            c_sc = c_rec.get("mean_score_0_100")
+            delta_sc = round(float(c_sc) - float(b_sc), 2) if (b_sc is not None and c_sc is not None) else None
+            e4_row = e4_by_sim.get(sim, {})
+            transfer_rows.append(
+                {
+                    "backend": sim,
+                    "base_profile": p_base,
+                    "calibrated_profile": p_cand,
+                    "base_score": b_sc,
+                    "calibrated_score": c_sc,
+                    "delta_score": delta_sc,
+                    "base_success_rate": b_rec.get("success_rate"),
+                    "calibrated_success_rate": c_rec.get("success_rate"),
+                    "calibrated_contact_iou": e4_row.get("contact_slot_iou"),
+                    "calibrated_net_force_rmse_n": e4_row.get("net_force_rmse_n"),
+                }
+            )
+
+        ab_summary = {
+            "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+            "config_path": str(config_path),
+            "task": task_id,
+            "task_name": base_res["task_name"],
+            "category": base_res["category"],
+            "robot": robot,
+            "policy": policy_uri,
+            "eval_mode": eval_mode,
+            "seeds": base_res["seeds"],
+            "backends": base_res["backends"],
+            "profiles": compare_profiles,
+            "backend_transfer": transfer_rows,
+            "per_profile": per_profile,
+            "output_dir": str(ab_out_dir),
+        }
+        ab_json = ab_out_dir / "physbench_ab_summary.json"
+        ab_md = ab_out_dir / "physbench_ab_report.md"
+        ab_json.write_text(json.dumps(ab_summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        ab_md.write_text(_render_physbench_ab_markdown(ab_summary), encoding="utf-8")
+        ab_summary["summary_json"] = str(ab_json)
+        ab_summary["report_markdown"] = str(ab_md)
+        return ab_summary
 
     if eval_mode == "standard":
         active_seeds = [int(x) for x in (cfg_dict.get("seeds") or [0, 1, 2, 3, 4])]
@@ -342,9 +500,19 @@ def _eval_single_task(
                     str(perturb_xy_m),
                     "--perturb-yaw-rad",
                     str(perturb_yaw_rad),
+                    "--contact-profile",
+                    contact_profile,
+                    "--timestep-preset",
+                    timestep_preset,
                     "--output",
                     str(sim_out),
                 ]
+                if export_bundle:
+                    cmd.append("--export-physbench-bundle")
+                if sim_dt_ov is not None:
+                    cmd.extend(["--sim-dt", str(float(sim_dt_ov))])
+                if ctrl_dt_ov is not None:
+                    cmd.extend(["--ctrl-dt", str(float(ctrl_dt_ov))])
                 if enable_vision:
                     cmd.append("--enable-vision")
                 if steps is not None:
@@ -448,9 +616,19 @@ def _eval_single_task(
                     str(warmup_steps),
                     "--replay-actions",
                     str(ref_actions),
+                    "--contact-profile",
+                    contact_profile,
+                    "--timestep-preset",
+                    timestep_preset,
                     "--output",
                     str(rep_out),
                 ]
+                if export_bundle:
+                    rep_cmd.append("--export-physbench-bundle")
+                if sim_dt_ov is not None:
+                    rep_cmd.extend(["--sim-dt", str(float(sim_dt_ov))])
+                if ctrl_dt_ov is not None:
+                    rep_cmd.extend(["--ctrl-dt", str(float(ctrl_dt_ov))])
                 if steps is not None:
                     rep_cmd.extend(["--steps", str(int(steps))])
                 rep_job = run_isolated_job(
@@ -472,6 +650,28 @@ def _eval_single_task(
                     }
                 )
 
+    physbench_e4a_fidelity: list[dict[str, Any]] = []
+    if export_bundle and len(ordered_sims) > 1:
+        ref_ep_sub = "closed_loop" if (eval_mode == "deterministic" and len(active_seeds) == 1) else f"seed_{active_seeds[0]}"
+        ref_bundle = out_dir / ref_sim / ref_ep_sub / "physbench_bundle"
+        if (ref_bundle / "trace.npz").is_file():
+            for sim in ordered_sims:
+                if sim == ref_sim:
+                    continue
+                cand_bundle = out_dir / sim / ref_ep_sub / "physbench_bundle"
+                if (cand_bundle / "trace.npz").is_file():
+                    try:
+                        physbench_e4a_fidelity.append(compare_physbench_bundles(ref_bundle, cand_bundle))
+                    except Exception as exc:
+                        physbench_e4a_fidelity.append(
+                            {
+                                "candidate_backend": sim,
+                                "reference_backend": ref_sim,
+                                "status": "error",
+                                "error": str(exc),
+                            }
+                        )
+
     summary = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "config_path": str(config_path),
@@ -483,6 +683,9 @@ def _eval_single_task(
         "robot": robot,
         "kinematics": kinematics,
         "policy": policy_uri,
+        "contact_profile": contact_profile,
+        "timestep_preset": timestep_preset,
+        "export_physbench_bundle": export_bundle,
         "eval_mode": eval_mode,
         "seeds": active_seeds,
         "backends": ordered_sims,
@@ -492,6 +695,7 @@ def _eval_single_task(
         "output_dir": str(out_dir),
         "closed_loop": closed_loop,
         "open_loop_consistency": open_loop_consistency,
+        "physbench_e4a_fidelity": physbench_e4a_fidelity,
     }
     summary_path = out_dir / "comparison_summary.json"
     md_path = out_dir / "comparison_report.md"

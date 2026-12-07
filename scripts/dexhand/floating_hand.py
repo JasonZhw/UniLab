@@ -22,9 +22,12 @@ import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
+from pathlib import Path
+
+if not os.environ.get("DISPLAY"):
+    os.environ.setdefault("MUJOCO_GL", "egl")
 
 import mujoco
 import numpy as np
@@ -34,7 +37,11 @@ for _p in (REPO_ROOT, REPO_ROOT / "src"):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from unilab.tasks.dexhand.asset_hub import get_dexhand_assets_root, resolve_dexhand_asset, verify_dexhand_asset
+from unilab.tasks.dexhand.asset_hub import (
+    get_dexhand_assets_root,
+    resolve_dexhand_asset,
+    verify_dexhand_asset,
+)
 from unilab.tasks.dexhand.registry import profile_path_for_hand as _reg_profile_path
 
 SUPPORTED_HANDS = ("wuji", "allegro", "sharpa")
@@ -410,6 +417,14 @@ def build_floating_hand(
         "body_names": [b.get("name") for b in world.iter("body")],
         "wrist_joint_names": wrist_joint_names_by_side,
         "hand_joint_names": finger_joint_names_by_side,
+        "base_poses": {
+            s: {
+                "pos": [float(x) for x in default_poses[s]["pos"]],
+                "quat_wxyz": [float(x) for x in default_poses[s]["quat_wxyz"]],
+            }
+            for s in sides
+        },
+        "canonical_mount": cfg.get("canonical_mount"),
         "grasp_closure_rad": grasp_closure_by_side,
         "probe_joint_offsets": probe_offsets,
         "hands": hands_meta,

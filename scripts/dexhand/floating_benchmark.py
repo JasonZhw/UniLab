@@ -11,13 +11,13 @@ plus extensible tasks (#22+) across:
 from __future__ import annotations
 
 import argparse
-from importlib.metadata import version
 import json
 import math
-from pathlib import Path
 import platform
 import sys
 import time
+from importlib.metadata import version
+from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -25,25 +25,11 @@ for _p in (REPO_ROOT, REPO_ROOT / "src"):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from hydra import compose, initialize_config_dir
 import numpy as np
-from omegaconf import OmegaConf
 import torch
+from hydra import compose, initialize_config_dir
+from omegaconf import OmegaConf
 
-from unilab.tasks.dexhand import (
-    DEXHAND_CONF_ROOT,
-    evaluate,
-    get_floating_task_spec,
-    get_task_instruction,
-    load_floating_registry,
-    register_floating_task,
-    validate_spec,
-)
-from scripts.dexhand.kinematics import (
-    available_kinematics_backends,
-    create_kinematics_backend,
-    inspect_kinematics_backends,
-)
 from scripts.dexhand.floating_controllers import (
     FloatingDoorUnlatchController,
     FloatingFaucetSequenceController,
@@ -54,6 +40,11 @@ from scripts.dexhand.floating_controllers import (
 from scripts.dexhand.floating_hand import SUPPORTED_HANDS
 from scripts.dexhand.floating_scenes import build_floating_scene, floating_scene_dir
 from scripts.dexhand.floating_signals import TaskSignalEvaluator, quat_geodesic_rad
+from scripts.dexhand.kinematics import (
+    available_kinematics_backends,
+    create_kinematics_backend,
+    inspect_kinematics_backends,
+)
 from scripts.dexhand.native_playback import (
     SUPPORTED_RENDER_MODES,
     run_interactive_playback,
@@ -66,6 +57,15 @@ from scripts.dexhand.physics_backend import (
     read_tracked_objects_state,
     resolve_entity_body_names,
     synchronize_backend,
+)
+from unilab.tasks.dexhand import (
+    DEXHAND_CONF_ROOT,
+    evaluate,
+    get_floating_task_spec,
+    get_task_instruction,
+    load_floating_registry,
+    register_floating_task,
+    validate_spec,
 )
 
 quat_rotation_error_rad = quat_geodesic_rad
@@ -99,6 +99,9 @@ def build_floating_env_cfg(
     *,
     scene_xml: Path | None = None,
     scene_receipt: dict[str, Any] | None = None,
+    sim_dt_override: float | None = None,
+    ctrl_dt_override: float | None = None,
+    env_cfg_overrides: dict[str, Any] | None = None,
 ):
     spec, contract = get_floating_task_spec(task_id)
     if scene_xml is None or scene_receipt is None:
@@ -119,10 +122,15 @@ def build_floating_env_cfg(
         cfg.env.scene.entities.objects.joint_names = entity_joints
     cfg.env.observations.policy.terms.object_state.params.body_names = entity_bodies
     cfg.env.metrics.object_height_m.params.body_names = entity_bodies
-    cfg.env.sim_dt = float(spec["sim_dt"])
-    cfg.env.ctrl_dt = float(spec["ctrl_dt"])
+    eff_sim_dt = float(sim_dt_override) if sim_dt_override is not None else float(spec["sim_dt"])
+    eff_ctrl_dt = float(ctrl_dt_override) if ctrl_dt_override is not None else float(spec["ctrl_dt"])
+    cfg.env.sim_dt = eff_sim_dt
+    cfg.env.ctrl_dt = eff_ctrl_dt
     cfg.env.max_episode_seconds = float(contract["benchmark"]["episode"]["timeout_s"])
-    return cfg.env, spec, contract, scene_xml, scene_receipt
+    for ov_k, ov_v in (env_cfg_overrides or {}).items():
+        cfg.env[ov_k] = ov_v
+    spec_eff = {**spec, "sim_dt": eff_sim_dt, "ctrl_dt": eff_ctrl_dt}
+    return cfg.env, spec_eff, contract, scene_xml, scene_receipt
 
 
 class FloatingTaskPlaybackSession:
@@ -288,8 +296,20 @@ def run_floating_benchmark(
     seed: int = 0,
     perturb_xy_m: float = 0.0,
     perturb_yaw_rad: float = 0.0,
+    contact_profile: str | None = None,
+    export_physbench_bundle_flag: bool = False,
+    timestep_preset: str | None = None,
+    sim_dt: float | None = None,
+    ctrl_dt: float | None = None,
 ) -> dict[str, Any]:
     """Build scene, run floating-hand rollout, compute all real signals, and score contract."""
+    from scripts.dexhand.physbench_bridge import (
+        PhysBenchContactRecorder,
+        export_physbench_bundle,
+        prepare_physbench_scene_xml,
+        resolve_physbench_contact_profile,
+        resolve_timestep_preset,
+    )
     from scripts.dexhand.policy_runtime import (
         DexObservationBuilder,
         PolicyActionExecutor,
@@ -303,6 +323,16 @@ def run_floating_benchmark(
 
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
+    raw_spec, _ = get_floating_task_spec(task_id)
+    eff_sim_dt, eff_ctrl_dt, eff_substeps = resolve_timestep_preset(
+        timestep_preset,
+        default_sim_dt=float(raw_spec["sim_dt"]),
+        default_ctrl_dt=float(raw_spec["ctrl_dt"]),
+        sim_dt_override=sim_dt,
+        ctrl_dt_override=ctrl_dt,
+    )
+    contact_profile_spec = resolve_physbench_contact_profile(contact_profile, sim_backend)
+
     scene_xml, scene_receipt = build_floating_task_scene(
         task_id,
         robot_kind,
@@ -310,8 +340,27 @@ def run_floating_benchmark(
         perturb_xy_m=perturb_xy_m,
         perturb_yaw_rad=perturb_yaw_rad,
     )
+    contact_slots = []
+    physbench_scene_summary: dict[str, Any] | None = None
+    active_scene_xml = scene_xml
+    if contact_profile_spec is not None or export_physbench_bundle_flag:
+        active_scene_xml, contact_slots, physbench_scene_summary = prepare_physbench_scene_xml(
+            scene_xml,
+            scene_receipt,
+            sim_backend=sim_backend,
+            output_dir=output,
+            contact_profile_spec=contact_profile_spec,
+            inject_contact_sensors=bool(export_physbench_bundle_flag),
+        )
+
     env_cfg, spec, contract, _, _ = build_floating_env_cfg(
-        task_id, robot_kind, scene_xml=scene_xml, scene_receipt=scene_receipt
+        task_id,
+        robot_kind,
+        scene_xml=active_scene_xml,
+        scene_receipt=scene_receipt,
+        sim_dt_override=eff_sim_dt,
+        ctrl_dt_override=eff_ctrl_dt,
+        env_cfg_overrides=(contact_profile_spec or {}).get("env_cfg"),
     )
     bench_spec = contract["benchmark"]
     robot_meta = scene_receipt["robot"]
@@ -327,7 +376,14 @@ def run_floating_benchmark(
         num_envs=num_envs,
         sim_backend=sim_backend,
     )
-    signal_eval = TaskSignalEvaluator(task_id, scene_xml, scene_receipt, num_envs=num_envs)
+    contact_recorder = PhysBenchContactRecorder(
+        env,
+        sim_backend=sim_backend,
+        slots=contact_slots,
+    )
+    if contact_recorder.available:
+        backend_report["optional_physics_probes"]["contact_force_n"] = "supported"
+    signal_eval = TaskSignalEvaluator(task_id, active_scene_xml, scene_receipt, num_envs=num_envs)
     obs_builder: DexObservationBuilder | None = None
 
     try:
@@ -335,7 +391,7 @@ def run_floating_benchmark(
             env,
             task_id=task_id,
             spec=spec,
-            scene_xml=scene_xml,
+            scene_xml=active_scene_xml,
             scene_receipt=scene_receipt,
             kinematics_backend=kinematics_backend,
             max_steps=steps,
@@ -356,14 +412,14 @@ def run_floating_benchmark(
                 env,
                 task_id=task_id,
                 spec=spec,
-                scene_xml=scene_xml,
+                scene_xml=active_scene_xml,
                 scene_receipt=scene_receipt,
                 enable_vision=vision_active,
             )
             policy_exec = PolicyActionExecutor(
                 ext_policy,
                 policy_source=policy_source,
-                scene_xml=scene_xml,
+                scene_xml=active_scene_xml,
                 robot_meta=robot_meta,
                 num_envs=num_envs,
             )
@@ -401,12 +457,28 @@ def run_floating_benchmark(
             for n in robot_meta["wrist_joint_names"][s]
         ]
         max_wrist_drift = 0.0
+        physbench_step_records: list[dict[str, Any]] = []
 
         def _record_step(step_idx: int, ws: dict[str, Any]) -> None:
             nonlocal max_wrist_drift
             drift = float(np.max(np.abs(ws["robot_q"][0, wrist_indices] - init_ws["robot_q"][0, wrist_indices])))
             max_wrist_drift = max(max_wrist_drift, drift)
             t_s = round(step_idx * session.ctrl_dt, 6)
+            c_env0 = contact_recorder.read_env0_step()
+            if export_physbench_bundle_flag:
+                physbench_step_records.append(
+                    {
+                        "step": step_idx,
+                        "t_s": t_s,
+                        "robot_q": ws["robot_q"][0].copy(),
+                        "robot_qd": ws["robot_qd"][0].copy(),
+                        "body_pos_w": ws["body_pos_w"][0].copy(),
+                        "body_quat_w": ws["body_quat_w"][0].copy(),
+                        "body_lin_vel_w": ws["body_lin_vel_w"][0].copy(),
+                        "body_ang_vel_w": ws["body_ang_vel_w"][0].copy(),
+                        "contact": c_env0,
+                    }
+                )
 
             for env_i in range(num_envs):
                 mq = ws["mech_q"][env_i] if ws["mech_q"] is not None else None
@@ -426,7 +498,9 @@ def run_floating_benchmark(
                         "step": step_idx,
                         "env_id": env_i,
                         "t_s": t_s,
-                        "contact_force_n": None,
+                        "contact_force_n": c_env0["scalar_force_sum_n"]
+                        if (env_i == 0 and c_env0["available"])
+                        else None,
                         "penetration_m": pen_m if sim_backend == "mujoco" else None,
                         "slip_m_s": None,
                         "step_time_s": step_times_s[-1] if step_idx > 0 else None,
@@ -559,6 +633,25 @@ def run_floating_benchmark(
             if replay_actions is not None
             else ("external_policy" if policy_exec is not None else "closed_loop_ik")
         )
+        physbench_bundle_report: dict[str, Any] | None = None
+        if export_physbench_bundle_flag:
+            physbench_bundle_report = export_physbench_bundle(
+                output / "physbench_bundle",
+                task_id=task_id,
+                sim_backend=sim_backend,
+                robot_kind=robot_kind,
+                sim_dt=eff_sim_dt,
+                ctrl_dt=eff_ctrl_dt,
+                robot_meta=robot_meta,
+                entity_bodies=session.entity_bodies,
+                slots=contact_slots,
+                contact_mode=contact_recorder.mode,
+                step_records=physbench_step_records,
+                recorded_actions=recorded_actions,
+                contact_profile_summary=physbench_scene_summary,
+                evaluation_env0=scores[0],
+            )
+
         receipt = {
             "task_id": task_id,
             "name": contract["name"],
@@ -568,6 +661,15 @@ def run_floating_benchmark(
             "seed": int(seed),
             "perturbation": scene_receipt.get("extra", {}).get("perturbation"),
             "policy": policy_report,
+            "physbench": {
+                "contact_profile": (physbench_scene_summary or {}).get("profile_name", "default"),
+                "contact_profile_sha256": (physbench_scene_summary or {}).get("profile_sha256"),
+                "timestep_preset": timestep_preset or "dexhand_default",
+                "sim_dt": eff_sim_dt,
+                "ctrl_dt": eff_ctrl_dt,
+                "substeps": eff_substeps,
+                "bundle": physbench_bundle_report,
+            },
             "embodiment": {
                 "architecture": "floating_hand_no_arm",
                 "robot_kind": robot_kind,
@@ -710,6 +812,23 @@ def main() -> int:
         p.add_argument("--seed", type=int, default=0, help="Episode seed for initial pose perturbation")
         p.add_argument("--perturb-xy-m", type=float, default=0.0, help="Tabletop XY uniform perturbation half-range (m)")
         p.add_argument("--perturb-yaw-rad", type=float, default=0.0, help="Yaw uniform perturbation half-range (rad)")
+        p.add_argument(
+            "--contact-profile",
+            default="default",
+            help="Contact parameter profile ('default', 'physbench_calibrated', or path to PhysBench parameters.json)",
+        )
+        p.add_argument(
+            "--export-physbench-bundle",
+            action="store_true",
+            help="Export UniSim PhysBench trace.npz + metadata.json bundle",
+        )
+        p.add_argument(
+            "--timestep-preset",
+            default="dexhand_default",
+            help="Timestep preset ('dexhand_default', 'physbench_primitive', 'unichord_50ms')",
+        )
+        p.add_argument("--sim-dt", type=float, default=None, help="Optional sim_dt override (s)")
+        p.add_argument("--ctrl-dt", type=float, default=None, help="Optional ctrl_dt override (s, integer multiple of sim_dt)")
 
     args = parser.parse_args()
     if args.command == "audit":
@@ -736,6 +855,11 @@ def main() -> int:
             seed=args.seed,
             perturb_xy_m=args.perturb_xy_m,
             perturb_yaw_rad=args.perturb_yaw_rad,
+            contact_profile=args.contact_profile,
+            export_physbench_bundle_flag=bool(args.export_physbench_bundle),
+            timestep_preset=args.timestep_preset,
+            sim_dt=args.sim_dt,
+            ctrl_dt=args.ctrl_dt,
         )
         results.append(rec)
     print(

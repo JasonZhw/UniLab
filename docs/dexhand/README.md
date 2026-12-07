@@ -1,5 +1,4 @@
-# UniLab Dexterous Hand Benchmark & Multi-Engine Evaluation Suite (`unilab.tasks.dexhand`)
-
+# UniLab Dexterous Hand Benchmark & Multi-Engine Evaluation Suite
 `unilab.tasks.dexhand` 是原生内嵌于 `UniLab` 的无机械臂五指灵巧手操作评测基准与跨物理引擎四维度验证套件。它在统一的 `ManagerBasedRLEnv` 纯张量运行时契约与原生渲染管线下，同时服务两类评测需求：
 1. **灵巧操作策略闭环评测**：支持强化学习、模仿学习（ACT / Diffusion Policy）、视觉-语言-动作（VLA）及运动重定向控制器通过本地插件或零依赖 HTTP 服务接入，按 **`0 ~ 100` 百分制阶段里程碑得分 + 通关率** 在确定性初态或桌面随机微扰下自动出分；
 2. **多物理引擎横向对比**：在同一套任务、控制频率与双视角 EGL 相机配置下，一键切换 **10 大物理后端**（已实测联通 `mujoco`、`mjwarp`、`newton`、`motrix`、`mtxwarp`、`superdex`，并预置 `genesis`、`drake`、`isaacsim`、`isaacgym` 适配器）与 **4 种运动学求解后端**（`mujoco_dls`、`pinocchio`、`mink`、`curobo`），定量诊断各引擎的接触物理表现、数值稳定性与并行吞吐性能。
@@ -25,8 +24,8 @@
    - **检验跨构型形态鸿沟（Embodiment Gap）**：从 `1:1` 拟人五指手（`sharpa` 22-DoF）扩展至不同连杆五指手（`wuji` 20-DoF）与**非拟人四指手（`allegro` 16-DoF）**，直接量化重定向算法在异构手指拓扑下的迁移能力。
    - **跨求解器防过拟合检验**：避免控制器利用单一软接触模型（`MuJoCo` / `MJWarp`）的轻微穿模粘性伪影获取高分，支持一键切至 `Newton`、`Motrix`、`SuperDex` 等异构接触求解器做 Sim2Sim 交叉压力测试。
 2. **与 `UniSim PhysBench`（物理参数标定模块）的双向闭环**：
-   - **正向功能验收**：支持导入 `PhysBench` 标定产出的各引擎接触与摩擦参数，在 21 项完整操作任务上执行「标定前 vs 标定后」任务得分与滑脱率 `A/B` 验证；
-   - **反向真值数据供给**：通过仿真内闭环 VR / 数据手套遥操作采集 21 项任务满分通关轨迹，可同步导出无遮挡的多物体位姿与分指法向接触力数据包（`trace.npz`），低成本扩充物理标定复杂接触算例库。
+   - **正向功能验收**：内置加载 `PhysBench` 标定产出的各引擎接触与摩擦参数（`physbench_calibrated` 预设或外部 `parameters.json`），在 21 项完整操作任务上执行「标定前 vs 标定后」任务得分与 `E4a` 接触保真度 `A/B` 验证；
+   - **反向真值数据供给**：支持一键导出多物体位姿、`Uni-CHORD` 6-DoF 悬浮手腕关节映射与世界系分指接触力数据包（`trace.npz` + `metadata.json`），配合仿真内闭环遥操作扩充物理标定复杂接触算例库。
 
 ---
 
@@ -37,9 +36,9 @@
 | 路径 | 角色定位 | 核心文件与职责 |
 | :--- | :--- | :--- |
 | `src/unilab/tasks/dexhand/` | **热路径一等任务包（纯 PyTorch）** | `policy_protocol.py`（`DexPolicy` 标准策略接口、Action Chunking 声明与观测模态透明追踪）、`mdp_terms.py`（设备驻留观测、指标与多自由体拆分 Reset）、`contracts.py`（79 路信号与 `0 ~ 100` 百分制阶段评分器）、`insert_geometry.py`（纯张量 OBB 插孔几何）、`registry.py`（`core` 12 + `challenge` 9 任务注册表）、`asset_hub.py`（三级资产定位） |
-| `src/unilab/conf/dexhand/` | **配置与契约层（YAML / JSON）** | `task_eval.yaml`（单配置文件 Policy 评测与多物理后端切换入口）、`floating_hand_env.yaml`（`ManagerBasedRLEnvCfg` 模板）、`floating_tasks.json` & `tasks/<cat>/<ID>.json`（21 任务物理参数、双语指令与 `0 ~ 100` 里程碑权重）、`accuracy_microbenchmarks.json`（5 项闭式解析微基准）、`eval_suite.json`（四维评测预设） |
+| `src/unilab/conf/dexhand/` | **配置与契约层（YAML / JSON）** | `task_eval.yaml`（单配置文件 Policy 评测、多后端对比与 `PhysBench` 参数/导出入口）、`physbench_profiles.json`（`UniSim PhysBench` 各引擎标定接触参数与步长预设库）、`floating_hand_env.yaml`（`ManagerBasedRLEnvCfg` 模板）、`floating_tasks.json` & `tasks/<cat>/<ID>.json`（21 任务物理参数、双语指令与 `0 ~ 100` 里程碑权重）、`accuracy_microbenchmarks.json`（5 项闭式解析微基准）、`eval_suite.json`（四维评测预设） |
 | `src/unilab/assets/dexhand/` | **精简核心模型资产** | 收录 3 款悬浮灵巧手与 21 任务必需 MJCF / STL / SHA-256 清单（已在 `pyproject.toml` `source-exclude` 中隔离出 wheel 包）；支持 `DEXHAND_ASSETS_PATH` 本地覆盖与 HuggingFace Hub 按需拉取 |
-| `scripts/dexhand/` | **冷路径构建、Policy 服务与评测层** | `policy_runtime.py`（五模态 `obs_dict` 构造、双视角同源 EGL 相机、Action Chunking 执行器与零依赖本地 HTTP 策略服务）、`example_policies.py`（参考策略示例）、`floating_hand.py` & `floating_scenes.py`（6-DoF 悬浮腕合成、多物体自由关节拆分与多随机种子微扰）、`kinematics.py`（逆运动学）、`physics_backend.py`（10 引擎适配）、`eval_task.py`（Policy 评分与多后端对比）、`eval_suite.py` & `eval_report.py`（四维引擎评测） |
+| `scripts/dexhand/` | **冷路径构建、Policy 服务与评测层** | `physbench_bridge.py`（`PhysBench` 标定参数归一化与冷路径 MJCF 注入、世界系接触力采集与 `trace.npz` 导出、`E4a` 接触保真度计算及 `Sharpa` 6-DoF 悬浮手腕 `Uni-CHORD` 双向运动学转换）、`policy_runtime.py`（五模态 `obs_dict` 构造、双视角同源 EGL 相机、Action Chunking 执行器与零依赖本地 HTTP 策略服务）、`example_policies.py`（参考策略示例）、`floating_hand.py` & `floating_scenes.py`（6-DoF 悬浮腕合成、多物体自由关节拆分与多随机种子微扰）、`kinematics.py`（逆运动学）、`physics_backend.py`（10 引擎适配）、`eval_task.py`（Policy 评分、多后端对比与标定前后 `A/B` 评测）、`eval_suite.py` & `eval_report.py`（四维引擎评测） |
 | `tests/dexhand/` | **自动化回归单测** | `test_dexhand_suite.py`（覆盖纯张量包边界、百分制分段打分、Python/HTTP 双模策略接入、观测模态审计、多随机种子微扰与后端探针） |
 
 ---
@@ -145,30 +144,26 @@ uv run python scripts/dexhand/stability_suite.py --sim mujoco --tasks H01,G01 --
 uv run python scripts/dexhand/throughput_suite.py --sim mjwarp --num-envs 1,16,64,256,512 --output runs/tp_mjwarp
 ```
 
-### 5.4 运行单测与架构边界守卫
+### 5.4 `UniSim PhysBench` 标定参数 A/B 验证与 `trace.npz` 真值包导出
+
+`scripts/dexhand/physbench_bridge.py` 与 `eval_task.py` 已内置与 `UniSim PhysBench` 的双向数据互通：
+- **参数加载（`contact_profile`）**：支持 `default`（默认未标定基线）、`physbench_calibrated`（内置 CMA-ES 标定预设 `src/unilab/conf/dexhand/physbench_profiles.json`），或直接传入外部 `parameters.json` 文件路径（兼容三阶段 `stages` JSON、`motrix` 4 参数阻抗字典与多引擎配置表）；
+- **标定前后 `A/B` 对比（`compare_contact_profiles`）**：一键运行多套接触参数并生成 `physbench_ab_report.md`（统计标定前后 `0 ~ 100` 阶段分增益 $\Delta$ Score、通关率变化与 `E4a` 接触保真度）；
+- **真值包导出与 `E4a` 接触保真度（`export_physbench_bundle=true`）**：为每个回合自动导出 `physbench_bundle/{trace.npz, metadata.json}`（含 `object_pos_w`、`object_quat_wxyz`、`unichord_qpos` 6-DoF 悬浮腕映射及世界系分指接触力 `contact_force_w`），并在多后端模式下自动计算 `Contact IoU`、`Net Force RMSE`、`Co-active Pos RMSE` 与 `Force Dir Cosine`。
 
 ```bash
-uv run pytest \
-  tests/test_library_import_boundary.py \
-  tests/tasks/test_package_boundary.py \
-  tests/architecture/test_backend_public_contract_boundary.py \
-  tests/architecture/test_host_rotation_sync_boundary.py \
-  tests/dexhand/test_dexhand_suite.py -q
+# 1. 一键对比各物理后端在「默认未标定 vs PhysBench 标定参数」下的任务得分变化并导出 trace.npz
+uv run python scripts/dexhand/eval_task.py \
+  task=G01 robot=sharpa \
+  policy=scripts.dexhand.example_policies:AdaptiveChunkedGraspPolicy \
+  'backends=[mujoco,mjwarp,newton,motrix]' \
+  'compare_contact_profiles=[default,physbench_calibrated]' \
+  export_physbench_bundle=true
+
+# 2. 直接传入外部标定产出的 parameters.json 并按 Uni-CHORD 50ms 控制节拍（2ms 物理步 × 25 子步）评测
+uv run python scripts/dexhand/eval_task.py \
+  task=G06 robot=sharpa \
+  contact_profile=/path/to/parameters.json \
+  timestep_preset=unichord_50ms \
+  export_physbench_bundle=true
 ```
-
----
-
-## 6. 科学归因契约、动态扩展与演进路线
-
-1. **严格区分「解析物理真值」与「跨引擎一致性」**：
-   - 仅 `accuracy_suite.py`（`P_ACC_01`–`P_ACC_05` 对照闭式力学方程）标记为 `physical_accuracy_vs_analytical_truth`；
-   - 跨后端相同控制序列回放的轨迹偏差统一标记为 `simulation_consistency_not_physical_accuracy`。
-2. **缺失探针显式置空与时间步长对齐**：
-   - 后端未实现的接触力（`contact_force_n`）、穿透深度（`penetration_m`）或切向滑移速度（`slip_m_s`）探针保持 `null` / `unavailable`，禁止以 `0.0` 伪造填充；
-   - 扫描不同 `sim_dt` 时自动按整数倍调整 `substeps = ctrl_dt / sim_dt`，保持策略控制周期 `ctrl_dt` 恒定。
-3. **动态注册扩展新任务（Task #22+）**：
-   - 无需改动环境主类，只需准备任务契约 JSON 并调用 `unilab.tasks.dexhand.register_floating_task(task_id, spec)` 即可自动接入全部运动学、回放与多后端评测管线。
-4. **后续演进路线（Roadmap）**：
-   - **PhysBench 双向接口桥接**：支持加载 `UniSim PhysBench` 标定参数文件（`parameters.json`）开展标定前后任务成功率 `A/B` 验证，并支持一键导出标准化物体位姿与分指法向接触力真值包（`trace.npz`）；
-   - **仿真内闭环遥操作真值补齐**：采用 VR 头显 / 数据手套在原生 MuJoCo 交互窗口内采集 `Challenge` 进阶集高难度双手与工具任务的 `100` 分黄金基准轨迹；
-   - **多模态基线策略 × 多引擎评测矩阵**：基于 `standard` 多随机种子采集多视角演示数据集，输出主流模仿学习 / VLA 策略跨物理引擎（标定前后）的完整排行榜基线。

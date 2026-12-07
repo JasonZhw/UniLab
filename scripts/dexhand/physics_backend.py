@@ -8,15 +8,15 @@ Supports all 10 physics engines integrated in UniLab 1.6+ / UniSim 2.9+
 from __future__ import annotations
 
 import copy
-from dataclasses import dataclass, replace
 import hashlib
-from importlib.util import find_spec
 import os
-from pathlib import Path
 import sys
 import tempfile
-from typing import Any
 import xml.etree.ElementTree as ET
+from dataclasses import dataclass, replace
+from importlib.util import find_spec
+from pathlib import Path
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 for _p in (REPO_ROOT, REPO_ROOT / "src"):
@@ -24,7 +24,13 @@ for _p in (REPO_ROOT, REPO_ROOT / "src"):
         sys.path.insert(0, str(_p))
 
 if "WARP_CACHE_PATH" not in os.environ:
-    os.environ["WARP_CACHE_PATH"] = str(REPO_ROOT / ".warp-cache")
+    _repo_warp_cache = REPO_ROOT / ".warp-cache"
+    if (_repo_warp_cache.exists() and os.access(_repo_warp_cache, os.W_OK)) or (
+        not _repo_warp_cache.exists() and os.access(REPO_ROOT, os.W_OK)
+    ):
+        os.environ["WARP_CACHE_PATH"] = str(_repo_warp_cache)
+    else:
+        os.environ["WARP_CACHE_PATH"] = str(Path(tempfile.gettempdir()) / "dexhand_warp_cache")
 
 import numpy as np
 import torch

@@ -15,10 +15,11 @@ import copy
 import hashlib
 import json
 import os
-from pathlib import Path
 import sys
-from typing import Any
+import tempfile
 import xml.etree.ElementTree as ET
+from pathlib import Path
+from typing import Any
 
 import mujoco
 import numpy as np
@@ -28,12 +29,18 @@ for _p in (REPO_ROOT, REPO_ROOT / "src"):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from unilab.tasks.dexhand.asset_hub import get_dexhand_assets_root, resolve_dexhand_asset
 from scripts.dexhand.floating_hand import SUPPORTED_HANDS, build_floating_hand
+from unilab.tasks.dexhand.asset_hub import get_dexhand_assets_root, resolve_dexhand_asset
 
 
 def floating_scene_dir(task_id: str, robot_kind: str) -> Path:
-    return get_dexhand_assets_root() / f"assets/generated/floating_scenes/{task_id}_{robot_kind}"
+    assets_root = get_dexhand_assets_root()
+    gen_root = assets_root / "assets/generated/floating_scenes"
+    if (gen_root.exists() and os.access(gen_root, os.W_OK)) or (
+        not gen_root.exists() and os.access(assets_root, os.W_OK)
+    ):
+        return gen_root / f"{task_id}_{robot_kind}"
+    return Path(tempfile.gettempdir()) / "dexhand_generated_scenes" / f"{task_id}_{robot_kind}"
 
 
 def _resolve_portable_mesh_path(raw_file: str, source_xml_dir: Path, out_dir: Path) -> str:
